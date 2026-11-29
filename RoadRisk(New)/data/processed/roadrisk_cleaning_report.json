@@ -1,0 +1,18 @@
+{
+  "all_accidents": 49941,
+  "interurban": 16493,
+  "dropped_no_road_or_km": 141,
+  "dropped_negative_km": 36,
+  "clean_interurban": 16316,
+  "years": [
+    2020,
+    2021,
+    2022,
+    2023,
+    2024
+  ],
+  "segments": 3120,
+  "roads": 565,
+  "panel_rows": 374400,
+  "panel_rows_with_accident": 14062
+}

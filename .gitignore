@@ -7,7 +7,7 @@ venv/
 .ipynb_checkpoints/
 
 # Data: raw downloads stay out of Git (see README for download instructions)
-data/raw/
+**/data/raw/
 
 # Secrets / local config
 .env
