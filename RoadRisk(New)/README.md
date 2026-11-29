@@ -2,7 +2,7 @@
 
 **Target users:** people planning an interurban drive in Israel. RoadRisk shows how many injury accidents are expected on a road segment at a given time of day and day type, compared with other segments.
 
-> Academic project. Course: Vibe Coding with Claude, Ariel University, Fall 2026. Status: data and EDA done; the M3 model is next.
+> Academic project. Course: Vibe Coding with Claude, Ariel University, Fall 2026. Status: data, EDA and the M3 model are done. Next: the Streamlit app.
 
 **[Open the RoadRisk page](https://claude.ai/artifact/1yKYpHBzbkYuGf1gszEiDi)** (Claude artifact):
 
@@ -57,11 +57,57 @@ The baselines are trained on 2020–2023 and tested on 2024.
 
 The M3 model has to beat the segment's past-rate baseline.
 
+## Model (M3): model card
+
+| | |
+|---|---|
+| **Task** | Count regression (Poisson). The model predicts the accident rate per day in a cell, and expected count = rate × days. The score P(at least one) = 1 − e^(−expected) is used for classification-style metrics |
+| **y** | Injury accidents in the cell (segment × year × 3-hour block × day type) |
+| **X** | Features computed from **earlier years only** (expanding window, no leakage). See the list below |
+| **Primary metric** | PR-AUC, because only about 3% of cells have an accident. Also reported: ROC-AUC, Brier, Poisson deviance, the share of accidents in the top 5% of cells, and predicted ÷ actual |
+| **Split** | By year. The algorithm is chosen on 2023 (trained on 2021–2022); the test is 2024 (trained on 2021–2023); the production model is trained on 2021–2024. 2020 only provides history |
+| **Algorithms compared** | Poisson GLM (scikit-learn `PoissonRegressor`), random forest, gradient boosting with Poisson loss (`HistGradientBoostingRegressor`) |
+
+**Features in X**, all computed from earlier years only:
+
+- the segment's past accident rate;
+- the average rate of its neighbouring segments;
+- the road's rate;
+- the share of junction accidents;
+- the segment's own share in this hour block and day type;
+- the network hour/day profile;
+- the baseline value;
+- the number of history years;
+- block, day type and road class (number of digits in the road number).
+
+**Results on 2024 (test):**
+
+| Model | PR-AUC | ROC-AUC | Brier | Poisson deviance | Top 5% of cells hold | Predicted ÷ actual |
+|---|---|---|---|---|---|---|
+| Baseline (segment rate × profile) | 0.235 | 0.817 | 0.0289 | 0.197 | 41.4% of accidents | 1.20 |
+| Poisson GLM | 0.237 | 0.840 | 0.0286 | 0.190 | 41.9% | 1.29 |
+| Random forest | 0.245 | 0.849 | 0.0283 | 0.183 | 42.1% | 1.13 |
+| **Gradient boosting (chosen on 2023)** | **0.242** | **0.851** | **0.0283** | **0.183** | **42.5%** | **1.11** |
+
+- **Chosen model:** gradient boosting was chosen on the 2023 validation (PR-AUC 0.241 vs 0.239 for the forest), so the forest's slightly higher test score was not used to choose.
+- **Gain over the baseline:** PR-AUC +0.007. The 95% bootstrap interval (resampling whole segments) is +0.001 to +0.013. The gain is small but above zero, so **the app uses the model**.
+- **Over-prediction:** all models still predict more accidents than happened in 2024, because accidents fell year after year. The model reduces this from 20% to 11%.
+- **Ceiling:** a simulation estimates that PR-AUC can't go much above about 0.29 with this data. Accidents are largely random, so even a model that knew every cell's exact risk would not rank them perfectly.
+
+**Files:**
+
+- `src/roadrisk_model.py`: features, models, evaluation and inference (`predict_cells`).
+- `models/roadrisk_model.joblib`: the fitted pipeline plus per-segment history aggregates, so the app needs no raw data.
+- `models/roadrisk_metrics.json`: all the numbers above.
+
+To retrain, run `python -m src.roadrisk_model` (about 30 seconds).
+
 ## How to run
 
 ```bash
 python -m pip install -r requirements.txt
 python -m src.roadrisk_data        # raw CBS files -> data/processed/
+python -m src.roadrisk_model       # M3: train, evaluate, save models/roadrisk_model.joblib
 python -m pytest                   # tests
 jupyter notebook notebooks/roadrisk_eda.ipynb
 ```
@@ -71,7 +117,8 @@ jupyter notebook notebooks/roadrisk_eda.ipynb
 | Path | What |
 |---|---|
 | `src/roadrisk_data.py` | Load, clean and build the segment panel |
-| `tests/test_roadrisk_data.py` | Tests on synthetic rows |
+| `src/roadrisk_model.py` | M3: leakage-safe features, 3 models vs baseline, saved pipeline, inference |
+| `tests/` | Tests on synthetic rows, including a no-leakage test |
 | `notebooks/roadrisk_eda.ipynb` | EDA: column types, quality, distributions, correlation and leakage, baseline |
 | `docs/roadrisk_eda_findings.md` | All conclusions in one file |
 

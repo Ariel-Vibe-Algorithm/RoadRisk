@@ -39,7 +39,14 @@ Academic team project: Vibe Coding with Claude, Ariel University, Fall 2026.
   - Historical rates come from earlier years only.
   - Never use fields that are known only after an accident (severity, accident type, surface, recorded weather and lighting) as features of the panel.
 - **Main limitation:** there is no traffic volume. Present the output as expected reported accidents, never as a driver's personal risk, and never as a "safer departure time".
-- **Next:** an M3 Poisson/gradient-boosting model (scikit-learn, no new dependencies) against the baseline. Optional: a severity classifier. Then the Streamlit app.
+- **M3 model (done 29.11):** `src/roadrisk_model.py`.
+  - **Features:** an expanding window, so every row's features come from earlier years only (a test checks this).
+  - **Algorithms:** Poisson GLM, random forest and Poisson gradient boosting, predicting a rate per day with sample_weight = n_days.
+  - **Protocol:** the algorithm is chosen on 2023 (gradient boosting won); the test is 2024.
+  - **Results on 2024:** PR-AUC 0.242 vs 0.235 for the baseline. The 95% segment-bootstrap interval of the gain is +0.001 to +0.013, so the model is used in the app. Deviance 0.183 vs 0.197.
+  - **Remaining issue:** all models over-predict 2024 (the model by 11%, the baseline by 20%), because accidents are falling.
+  - **Saved file:** the bundle `models/roadrisk_model.joblib` holds the pipeline plus the 2020–2024 history aggregates. `predict_cells()` needs no raw data.
+- **Next:** the Streamlit app (inference through `predict_cells`), then deployment. Optional: a severity classifier, and a rain multiplier from Open-Meteo.
 - **Open questions:**
   - The license for committing the CBS-derived parquet files. The portal says "Other (Open)"; the CBS PUF page says no redistribution.
   - The instructor has not yet been told about the pivot.
