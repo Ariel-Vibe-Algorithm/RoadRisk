@@ -4,6 +4,13 @@
 
 > Academic project. Course: Vibe Coding with Claude, Ariel University, Fall 2026. Status: data and EDA done; the M3 model is next.
 
+**[Open the RoadRisk page](https://claude.ai/artifact/1yKYpHBzbkYuGf1gszEiDi)** (Claude artifact):
+
+- **What you choose:** a road, a 2-km segment, a day type and a time block.
+- **What it shows:** how many accidents that segment had in 2020–2024, how it compares with the average segment, and the expected accidents by hour.
+- **How it's calculated:** the numbers come from the EDA baseline, not yet from an ML model.
+- **Source:** [`docs/app_artifact.html`](docs/app_artifact.html), rebuilt with `python docs/artifact/build.py`. Only per-segment aggregates are embedded.
+
 ## The problem
 
 Navigation apps choose routes by time and distance. They don't show where and when injury accidents tend to happen on the road ahead. Accident maps such as ANYWAY show the past. RoadRisk estimates the expected number of accidents for a segment, an hour and a day type.
