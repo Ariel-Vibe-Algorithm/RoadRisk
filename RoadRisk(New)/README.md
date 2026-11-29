@@ -2,7 +2,15 @@
 
 **Target users:** people planning an interurban drive in Israel. RoadRisk shows how many injury accidents are expected on a road segment at a given time of day and day type, compared with other segments.
 
-> Academic project. Course: Vibe Coding with Claude, Ariel University, Fall 2026. Status: data, EDA and the M3 model are done. Next: the Streamlit app.
+> Academic project. Course: Vibe Coding with Claude, Ariel University, Fall 2026. Status: data, EDA, the M3 model and the Streamlit app (`app.py`) are done. Next: deployment to Streamlit Community Cloud.
+
+**The app (`streamlit run app.py`)** has three tabs:
+
+- **Check a segment:** choose a road, a 2-km segment, a day type and a time window. You get the model's expected accidents per year, the probability of at least one accident, and a comparison with the average segment. Two charts show the segment by hour and the road's segments.
+- **Top segments:** the 20 segments with the most expected accidents, filtered by day type and time window.
+- **About the model:** the evaluation table and the limitations.
+
+All numbers come from the saved model through `predict_cells`.
 
 **[Open the RoadRisk page](https://claude.ai/artifact/1yKYpHBzbkYuGf1gszEiDi)** (Claude artifact):
 
@@ -109,6 +117,7 @@ python -m pip install -r requirements.txt
 python -m src.roadrisk_data        # raw CBS files -> data/processed/
 python -m src.roadrisk_model       # M3: train, evaluate, save models/roadrisk_model.joblib
 python -m pytest                   # tests
+streamlit run app.py               # the app (needs only models/roadrisk_model.joblib)
 jupyter notebook notebooks/roadrisk_eda.ipynb
 ```
 
@@ -118,6 +127,7 @@ jupyter notebook notebooks/roadrisk_eda.ipynb
 |---|---|
 | `src/roadrisk_data.py` | Load, clean and build the segment panel |
 | `src/roadrisk_model.py` | M3: leakage-safe features, 3 models vs baseline, saved pipeline, inference |
+| `app.py` | Streamlit app: segment check, top segments, model card. Uses only the saved model |
 | `tests/` | Tests on synthetic rows, including a no-leakage test |
 | `notebooks/roadrisk_eda.ipynb` | EDA: column types, quality, distributions, correlation and leakage, baseline |
 | `docs/roadrisk_eda_findings.md` | All conclusions in one file |
