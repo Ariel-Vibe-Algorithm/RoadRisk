@@ -28,3 +28,4 @@ python -m pytest
 | Tal Hadary | Computer Science | Data | [countDookim](https://github.com/countDookim) |
 | Omer Barak | Mechanical Engineering | Product, UI/UX | [Ombarak15](https://github.com/Ombarak15) |
 | Aviv Neeman | Computer Science | Programmer | [aviv15616](https://github.com/aviv15616) |
+| — | — | Product manager | [noamgibor](https://github.com/noamgibor) |
