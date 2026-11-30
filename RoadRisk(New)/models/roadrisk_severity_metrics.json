@@ -1,0 +1,131 @@
+{
+  "trained_on": "2026-11-29",
+  "unit": "one interurban injury accident",
+  "target": "fatal or severe (HUMRAT_TEUNA 1-2) vs light",
+  "severe_share_by_year": {
+    "2020": 0.24104640298972282,
+    "2021": 0.26370048833423765,
+    "2022": 0.28814039060288704,
+    "2023": 0.3473718576558929,
+    "2024": 0.4034714842366277
+  },
+  "baseline_k_on_2023": {
+    "chosen": 2,
+    "pr_auc_by_k": {
+      "2": 0.4449009095742717,
+      "5": 0.44338423956252404,
+      "10": 0.43999269256501733,
+      "20": 0.43914477409968555,
+      "50": 0.43603850936454625
+    }
+  },
+  "chosen_on_validation_2023": "Logistic regression",
+  "validation_2023": {
+    "Network share (no model)": {
+      "pr_auc": 0.3473718576558929,
+      "roc_auc": 0.5,
+      "brier": 0.2302130168538383,
+      "log_loss": 0.6540490963599016,
+      "mean_predicted": 0.2881403906028871,
+      "actual_share": 0.3473718576558929
+    },
+    "Baseline (segment's past severe share)": {
+      "pr_auc": 0.4449009095742717,
+      "roc_auc": 0.5976620829211599,
+      "brier": 0.23237924967580642,
+      "log_loss": 0.6755871835753046,
+      "mean_predicted": 0.25383453312150156,
+      "actual_share": 0.3473718576558929
+    },
+    "Logistic regression": {
+      "pr_auc": 0.496051591234025,
+      "roc_auc": 0.6502943671083663,
+      "brier": 0.2122178828170712,
+      "log_loss": 0.6142688649378564,
+      "mean_predicted": 0.33626219057212803,
+      "actual_share": 0.3473718576558929
+    },
+    "Gradient boosting": {
+      "pr_auc": 0.46981356067344826,
+      "roc_auc": 0.6312477197245239,
+      "brier": 0.21879805882051415,
+      "log_loss": 0.63134756523895,
+      "mean_predicted": 0.29211766931513583,
+      "actual_share": 0.3473718576558929
+    }
+  },
+  "test_2024": {
+    "Network share (no model)": {
+      "pr_auc": 0.4034714842366277,
+      "roc_auc": 0.5,
+      "brier": 0.2438294137470183,
+      "log_loss": 0.6811815966249876,
+      "mean_predicted": 0.3473718576558929,
+      "actual_share": 0.4034714842366277
+    },
+    "Baseline (segment's past severe share)": {
+      "pr_auc": 0.5077462299383415,
+      "roc_auc": 0.6084761500587047,
+      "brier": 0.2517508039775635,
+      "log_loss": 0.7190204817414186,
+      "mean_predicted": 0.27512194307410087,
+      "actual_share": 0.4034714842366277
+    },
+    "Logistic regression": {
+      "pr_auc": 0.5423283062026119,
+      "roc_auc": 0.6412819408615718,
+      "brier": 0.2312832937167771,
+      "log_loss": 0.655068350644708,
+      "mean_predicted": 0.4741309225736869,
+      "actual_share": 0.4034714842366277
+    },
+    "Gradient boosting": {
+      "pr_auc": 0.5459470923292147,
+      "roc_auc": 0.6397765260604897,
+      "brier": 0.22912448313565778,
+      "log_loss": 0.6517659443410588,
+      "mean_predicted": 0.34956787051418603,
+      "actual_share": 0.4034714842366277
+    }
+  },
+  "pr_auc_gain_vs_baseline_2024": {
+    "mean": 0.035279631935991235,
+    "ci95": [
+      0.011387448920560614,
+      0.05793920320567291
+    ]
+  },
+  "calibration_2024_by_fifth": [
+    {
+      "bin": 0,
+      "predicted": 0.3159287424071414,
+      "actual": 0.2867256637168142,
+      "n": 565
+    },
+    {
+      "bin": 1,
+      "predicted": 0.39726746296343113,
+      "actual": 0.2872340425531915,
+      "n": 564
+    },
+    {
+      "bin": 2,
+      "predicted": 0.45827344262785435,
+      "actual": 0.36991150442477877,
+      "n": 565
+    },
+    {
+      "bin": 3,
+      "predicted": 0.5377305456406886,
+      "actual": 0.4627659574468085,
+      "n": 564
+    },
+    {
+      "bin": 4,
+      "predicted": 0.6614309434124281,
+      "actual": 0.6106194690265486,
+      "n": 565
+    }
+  ],
+  "model_used_in_app": true
+}

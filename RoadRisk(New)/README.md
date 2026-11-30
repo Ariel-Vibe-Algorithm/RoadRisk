@@ -2,7 +2,7 @@
 
 **Target users:** people planning an interurban drive in Israel. RoadRisk shows how many injury accidents are expected on a road segment at a given time of day and day type, compared with other segments.
 
-> Academic project. Course: Vibe Coding with Claude, Ariel University, Fall 2026. Status: data, EDA, the M3 model and the Streamlit app (`app.py`) are done. Next: deployment to Streamlit Community Cloud.
+> Academic project. Course: Vibe Coding with Claude, Ariel University, Fall 2026. Status: data, EDA, the M3 model, a second (severity) model and the Streamlit app (`app.py`) are done. Next: deployment to Streamlit Community Cloud.
 
 **The app (`streamlit run app.py`)** has three tabs:
 
@@ -110,14 +110,43 @@ The M3 model has to beat the segment's past-rate baseline.
 
 To retrain, run `python -m src.roadrisk_model` (about 30 seconds).
 
+## Second model: severity classifier
+
+| | |
+|---|---|
+| **Task** | Binary classification: GIVEN an accident in this segment, hour block and day type, P(fatal or severe). In the app, expected accidents × P(severe) = expected severe accidents |
+| **Unit / y** | One interurban injury accident (16,316). y = `HUMRAT_TEUNA` 1 or 2 (30% overall) |
+| **X** | Only what is known about a cell **before** an accident, from earlier years: the segment's past severe share (shrunk toward the network share), the neighbours' and the road's severe shares, the segment's accidents per year, its past junction share, its own severe share in this block and day type, the network severe share of the previous year, block, day type, road class. Fields recorded at the accident (accident type, surface, weather, lighting, whether this accident was at a junction) are **not** used |
+| **Split** | As in M3: choose on 2023 (train 2021–2022), test on 2024 (train 2021–2023), production on 2021–2024 |
+| **Baseline** | The segment's past severe share, shrunk with strength K (K = 2, chosen on 2023) |
+| **Algorithms compared** | Logistic regression, gradient boosting (`HistGradientBoostingClassifier`) |
+
+**Results on 2024 (test):** 40.3% of 2024 accidents were severe, so a random guess gets PR-AUC ≈ 0.403.
+
+| Model | PR-AUC | ROC-AUC | Brier | Mean predicted (actual 40.3%) |
+|---|---|---|---|---|
+| Network share of the previous year (no ranking) | 0.403 | 0.500 | 0.244 | 34.7% |
+| Baseline (segment's past share) | 0.508 | 0.609 | 0.252 | 27.5% |
+| **Logistic regression (chosen on 2023)** | **0.542** | **0.641** | **0.231** | **47.4%** |
+| Gradient boosting | 0.546 | 0.640 | 0.229 | 35.0% |
+
+- **Chosen model:** logistic regression won on 2023 (PR-AUC 0.496 vs 0.470). Gradient boosting's slightly higher 2024 score was not used to choose.
+- **Gain over the baseline:** PR-AUC +0.035, 95% segment-bootstrap interval +0.011 to +0.058, so **the app uses the model**.
+- **Weak signal:** ROC-AUC 0.64. The model separates segments and hours, but it can't predict a single accident's outcome.
+- **Drift:** the severe share rose every year: 24% (2020), 26%, 29%, 35%, 40% (2024). We have not checked whether this is a real change or a change in how light accidents are reported. The model follows the trend through the previous-year feature and **over-shoots**: 47% predicted for 2024 against 40% actual (on the 2023 validation it was calibrated: 34% vs 35%). For the coming year it would say about 50%.
+- **Display level:** the app keeps the model's ranking but shifts all log-odds by one constant, so the accident-weighted average equals the 2024 share (40.3%) instead of an extrapolated trend (`shift_to_level`). **This choice was made after seeing the 2024 test**, so it is not validated on held-out data.
+
+**Files:** `src/roadrisk_severity.py`, `models/roadrisk_severity.joblib`, `models/roadrisk_severity_metrics.json` (including calibration by fifths). To retrain: `python -m src.roadrisk_severity` (a few seconds).
+
 ## How to run
 
 ```bash
 python -m pip install -r requirements.txt
 python -m src.roadrisk_data        # raw CBS files -> data/processed/
 python -m src.roadrisk_model       # M3: train, evaluate, save models/roadrisk_model.joblib
+python -m src.roadrisk_severity    # second model: models/roadrisk_severity.joblib
 python -m pytest                   # tests
-streamlit run app.py               # the app (needs only models/roadrisk_model.joblib)
+streamlit run app.py               # the app (needs only the two files in models/)
 jupyter notebook notebooks/roadrisk_eda.ipynb
 ```
 
@@ -127,7 +156,8 @@ jupyter notebook notebooks/roadrisk_eda.ipynb
 |---|---|
 | `src/roadrisk_data.py` | Load, clean and build the segment panel |
 | `src/roadrisk_model.py` | M3: leakage-safe features, 3 models vs baseline, saved pipeline, inference |
-| `app.py` | Streamlit app: segment check, top segments, model card. Uses only the saved model |
+| `src/roadrisk_severity.py` | Second model: P(fatal or severe) per accident, 2 models vs baseline, saved pipeline |
+| `app.py` | Streamlit app: segment check, top segments (all or severe), model cards. Uses only the saved models |
 | `tests/` | Tests on synthetic rows, including a no-leakage test |
 | `notebooks/roadrisk_eda.ipynb` | EDA: column types, quality, distributions, correlation and leakage, baseline |
 | `docs/roadrisk_eda_findings.md` | All conclusions in one file |

@@ -7,8 +7,9 @@ from streamlit.testing.v1 import AppTest
 ROOT = Path(__file__).resolve().parents[1]
 
 pytestmark = pytest.mark.skipif(
-    not (ROOT / "models" / "roadrisk_model.joblib").exists(),
-    reason="model not trained (run python -m src.roadrisk_model)",
+    not (ROOT / "models" / "roadrisk_model.joblib").exists()
+    or not (ROOT / "models" / "roadrisk_severity.joblib").exists(),
+    reason="models not trained (run python -m src.roadrisk_model and python -m src.roadrisk_severity)",
 )
 
 
@@ -51,3 +52,15 @@ def test_top_segments_filter():
     at.selectbox(key="tblock").set_value(7).run()
     assert not at.exception
     assert len(at.dataframe[0].value) == 20
+
+
+def test_severity_is_shown_and_ranks_the_top_table():
+    at = run_app()
+    assert any("קשה או קטלנית" in m.value for m in at.markdown)
+    assert any("מודל שני" in s.value for s in at.subheader)
+    at.radio(key="trank").set_value("תאונות קשות או קטלניות").run()
+    assert not at.exception
+    table = at.dataframe[0].value
+    assert len(table) == 20
+    severe = table["מהן קשות או קטלניות"].to_numpy()
+    assert (severe[:-1] >= severe[1:]).all()                    # sorted by expected severe accidents

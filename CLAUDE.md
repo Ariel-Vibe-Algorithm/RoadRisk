@@ -47,7 +47,13 @@ Academic team project: Vibe Coding with Claude, Ariel University, Fall 2026.
   - **Remaining issue:** all models over-predict 2024 (the model by 11%, the baseline by 20%), because accidents are falling.
   - **Saved file:** the bundle `models/roadrisk_model.joblib` holds the pipeline plus the 2020–2024 history aggregates. `predict_cells()` needs no raw data.
 - **App (done 29.11):** `RoadRisk(New)/app.py` (Streamlit, Hebrew RTL, 3 tabs: segment check, top segments, model card). It loads only `models/roadrisk_model.joblib` and `roadrisk_metrics.json`, so it can be deployed without the data. Tests: `tests/test_app.py` (AppTest).
-- **Next:** deploy to Streamlit Community Cloud (main file `RoadRisk(New)/app.py`), and update the artifact page to show model predictions. Optional: a severity classifier, and a rain multiplier from Open-Meteo.
+- **Severity model (done 29.11):** `src/roadrisk_severity.py`.
+  - **Question:** P(fatal or severe | an accident) per segment × block × day type. Features are only what is known before an accident, from earlier years.
+  - **Drift:** the severe share rose from 24% (2020) to 40% (2024). The cause has not been checked.
+  - **Results on 2024:** logistic regression (chosen on 2023) PR-AUC 0.542 vs 0.508 for the baseline (the segment's past share). The 95% CI of the gain is +0.011 to +0.058. ROC-AUC 0.64.
+  - **Calibration:** the model over-shoots 2024 (47% vs 40%). The app shifts the level to the 2024 share with `shift_to_level`. This choice was made after the test, and the docs say so.
+  - **Saved file:** `models/roadrisk_severity.joblib`. The app now needs it as well.
+- **Next:** deploy to Streamlit Community Cloud (main file `RoadRisk(New)/app.py`), and update the artifact page to show model predictions. Optional: a rain multiplier from Open-Meteo.
 - **Open questions:**
   - The license for committing the CBS-derived parquet files. The portal says "Other (Open)"; the CBS PUF page says no redistribution.
   - The instructor has not yet been told about the pivot.

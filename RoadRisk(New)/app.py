@@ -7,11 +7,14 @@ import json
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
 from src.roadrisk_model import predict_cells
+from src.roadrisk_severity import BASELINE as SEV_BASELINE
+from src.roadrisk_severity import predict_severity, shift_to_level
 
 ROOT = Path(__file__).resolve().parent
 DAYS = {0: "א'-ה'", 1: "שישי", 2: "שבת"}
@@ -30,18 +33,28 @@ def load_bundle():
     return joblib.load(ROOT / "models" / "roadrisk_model.joblib")
 
 
+@st.cache_resource
+def load_severity_bundle():
+    return joblib.load(ROOT / "models" / "roadrisk_severity.joblib")
+
+
 @st.cache_data
 def load_cells():
     cells = predict_cells(load_bundle())
     hist = load_bundle()["history"]["seg"]
     cells["past_accidents"] = cells["segment"].map(hist["n"]).astype(int)
     cells["junction_share"] = cells["segment"].map(hist["junction_share"])
+    # P(fatal or severe | an accident): the model's ranking, at the level of the last known year
+    sev = load_severity_bundle()
+    cells["p_severe"] = shift_to_level(predict_severity(sev, cells), cells["expected_per_year"],
+                                       sev["history"]["prev_year_share"])
+    cells["expected_severe"] = cells["expected_per_year"] * cells["p_severe"]
     return cells
 
 
 @st.cache_data
-def load_metrics():
-    return json.loads((ROOT / "models" / "roadrisk_metrics.json").read_text(encoding="utf-8"))
+def load_metrics(name: str = "roadrisk_metrics.json"):
+    return json.loads((ROOT / "models" / name).read_text(encoding="utf-8"))
 
 
 def every(per_year: float) -> str:
@@ -54,10 +67,12 @@ def every(per_year: float) -> str:
 
 cells = load_cells()
 metrics = load_metrics()
+sev_metrics = load_metrics("roadrisk_severity_metrics.json")
 bundle = load_bundle()
 years = bundle["history_years"]
 seg_year = cells.groupby(["segment", "road", "segment_start_km"], as_index=False).agg(
-    expected=("expected_per_year", "sum"), past=("past_accidents", "first"), junction=("junction_share", "first"))
+    expected=("expected_per_year", "sum"), severe=("expected_severe", "sum"),
+    past=("past_accidents", "first"), junction=("junction_share", "first"))
 road_rank = seg_year.groupby("road")["expected"].sum().sort_values(ascending=False)
 
 st.title("RoadRisk IL: איפה ומתי קורות תאונות דרכים")
@@ -95,6 +110,11 @@ with tab_seg:
     st.markdown(f"**בקטע הזה, ב{DAYS[day]} {BLOCKS[block]}: {every(row['expected_per_year'])}.** "
                 f"בכל השבוע: {every(seg_total)}. "
                 f"(ה-baseline הפשוט היה אומר {row['baseline_per_year']:.2f} בחלון הזה.)")
+    window_sev = float(np.average(same_cell["p_severe"], weights=same_cell["expected_per_year"]))
+    seg_sev = seg_year.loc[seg_year["segment"] == row["segment"], "severe"].iloc[0]
+    st.markdown(f"**אם קורית כאן תאונה בחלון הזה, הסיכוי שהיא קשה או קטלנית: {row['p_severe']:.0%}** "
+                f"(בכל הארץ באותן שעות: {window_sev:.0%}). "
+                f"תאונות קשות או קטלניות צפויות בקטע בכל השבוע: {every(seg_sev)}.")
 
     g1, g2 = st.columns(2)
     day_cells = seg_cells[seg_cells["day_type"] == day].sort_values("block")
@@ -117,7 +137,8 @@ with tab_seg:
 
 # ----------------------------------------------------------------------- top segments
 with tab_top:
-    t1, t2 = st.columns(2)
+    t0, t1, t2 = st.columns([1.2, 1, 1])
+    trank = t0.radio("דירוג לפי", ["כל התאונות", "תאונות קשות או קטלניות"], key="trank", horizontal=True)
     tday = t1.radio("סוג יום", ["כל השבוע"] + list(DAYS), key="tday", horizontal=True,
                     format_func=lambda d: d if isinstance(d, str) else DAYS[d])
     tblock = t2.selectbox("שעות", ["כל היום"] + list(BLOCKS), key="tblock",
@@ -127,16 +148,19 @@ with tab_top:
         sel = sel[sel["day_type"] == tday]
     if tblock != "כל היום":
         sel = sel[sel["block"] == tblock]
+    rank_col = "expected" if trank == "כל התאונות" else "severe"
     top = (sel.groupby(["road", "segment_start_km"], as_index=False)
-              .agg(expected=("expected_per_year", "sum"), past=("past_accidents", "first"),
-                   junction=("junction_share", "first"))
-              .sort_values("expected", ascending=False).head(20))
-    share = top["expected"].sum() / sel["expected_per_year"].sum()
+              .agg(expected=("expected_per_year", "sum"), severe=("expected_severe", "sum"),
+                   past=("past_accidents", "first"), junction=("junction_share", "first"))
+              .sort_values(rank_col, ascending=False).head(20))
+    share = top[rank_col].sum() / sel["expected_per_year" if rank_col == "expected" else "expected_severe"].sum()
+    what = "מהתאונות הצפויות" if rank_col == "expected" else "מהתאונות הקשות והקטלניות הצפויות"
     st.markdown(f"**20 הקטעים האלה (פחות מ-1% מ-{len(seg_year):,} הקטעים) מרכזים כ-{share:.0%} "
-                f"מהתאונות הצפויות בחלון שנבחר.**")
+                f"{what} בחלון שנבחר.**")
     table = pd.DataFrame({
         "כביש": top["road"], "ק\"מ": [f"{k}–{k + 2}" for k in top["segment_start_km"]],
         "תאונות צפויות בשנה": top["expected"].round(2),
+        "מהן קשות או קטלניות": top["severe"].round(2),
         f"תאונות {years[0]}–{years[-1]}": top["past"],
         "חלק בצומת": (top["junction"] * 100).round(0).astype("Int64").astype(str) + "%",
     })
@@ -171,6 +195,36 @@ with tab_about:
         "Brier": [round(test[n]["brier"], 4) for n in dict.fromkeys(names)],
         "top 5% hold": [f"{test[n]['top5pct_share_of_accidents']:.0%}" for n in dict.fromkeys(names)],
         "predicted / actual": [round(test[n]["predicted_over_actual"], 2) for n in dict.fromkeys(names)],
+    }), hide_index=True, width="stretch")
+
+    st.subheader("מודל שני: האם התאונה תהיה קשה?")
+    sbest = sev_metrics["chosen_on_validation_2023"]
+    stest = sev_metrics["test_2024"]
+    sgain = sev_metrics["pr_auc_gain_vs_baseline_2024"]
+    by_year = sev_metrics["severe_share_by_year"]
+    st.markdown(f"""
+- **מה הוא חוזה:** בהינתן שקרתה תאונה בקטע, בשעות ובסוג היום שנבחרו, מה הסיכוי שהיא קטלנית או קשה (סיווג).
+  כפול מספר התאונות הצפוי, זה נותן את מספר התאונות הקשות הצפוי.
+- **ממה הוא לומד:** רק ממה שידוע לפני תאונה: חלק התאונות הקשות בקטע, בשכנים ובכביש בשנים קודמות,
+  חלק התאונות בצומת, השעה, סוג היום ורמת השנה הקודמת. לא מסוג התאונה, ממזג האוויר או ממצב הכביש שנרשמו בה.
+- **האלגוריתם:** {sbest}. נבחר מתוך שניים לפי 2023, ונבדק על 2024.
+- **מבחן על 2024:** PR-AUC של {stest[sbest]['pr_auc']:.3f}, לעומת {stest[SEV_BASELINE]['pr_auc']:.3f} ל-baseline
+  (חלק התאונות הקשות בקטע בעבר). בניחוש מקבלים {stest[sbest]['actual_share']:.3f}, שזה חלק התאונות הקשות.
+  רווח הסמך של 95% לשיפור: {sgain['ci95'][0]:+.3f} עד {sgain['ci95'][1]:+.3f}.
+- **הסיגנל חלש:** ROC-AUC של {stest[sbest]['roc_auc']:.2f}. המודל מבחין בין קטעים, אבל לא יודע לחזות תאונה בודדת.
+- **רמה:** חלק התאונות הקשות עלה כל שנה, מ-{by_year['2020']:.0%} ב-2020 ל-{by_year['2024']:.0%} ב-2024.
+  המודל ממשיך את המגמה: על 2024 הוא חזה {stest[sbest]['mean_predicted']:.0%}. לכן באפליקציה הרמה הכללית מכוילת
+  ל-{by_year['2024']:.0%}, הרמה של 2024, והמודל קובע רק איזה קטע ושעה גבוהים או נמוכים יותר. ההחלטה הזו התקבלה אחרי
+  שראינו את תוצאת המבחן.
+""")
+    snames = [SEV_BASELINE, "Logistic regression", "Gradient boosting"]
+    st.dataframe(pd.DataFrame({
+        "model": [n.replace(SEV_BASELINE, "Baseline (segment's past share)") for n in snames],
+        "PR-AUC": [round(stest[n]["pr_auc"], 3) for n in snames],
+        "ROC-AUC": [round(stest[n]["roc_auc"], 3) for n in snames],
+        "Brier": [round(stest[n]["brier"], 4) for n in snames],
+        "mean predicted": [f"{stest[n]['mean_predicted']:.0%}" for n in snames],
+        "actual": [f"{stest[n]['actual_share']:.0%}" for n in snames],
     }), hide_index=True, width="stretch")
     st.subheader("מגבלות")
     st.markdown("""
