@@ -1,0 +1,429 @@
+{
+  "target": "severe or fatal interurban accidents (ANYWAY), segment x year x block x day type",
+  "accidents_per_year": {
+    "2015": 725,
+    "2016": 774,
+    "2017": 796,
+    "2018": 711,
+    "2019": 853,
+    "2020": 785,
+    "2021": 974,
+    "2022": 1022,
+    "2023": 1072,
+    "2024": 1154
+  },
+  "half_lives": [
+    "equal",
+    4,
+    2
+  ],
+  "calibrations": [
+    "none",
+    "level",
+    "trend"
+  ],
+  "trend_years": 5,
+  "validation": {
+    "2023": [
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": "equal",
+        "calibration": "none",
+        "pr_auc": 0.08278101473623525,
+        "roc_auc": 0.7717397900493653,
+        "brier": 0.013096458209366842,
+        "poisson_deviance": 0.13321376129863108,
+        "top5pct_share_of_accidents": 0.3246268656716418,
+        "predicted_over_actual": 0.7737765167120401
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": "equal",
+        "calibration": "none",
+        "pr_auc": 0.08457933833799947,
+        "roc_auc": 0.8041321229729641,
+        "brier": 0.013059114056157211,
+        "poisson_deviance": 0.10173359080739507,
+        "top5pct_share_of_accidents": 0.33302238805970147,
+        "predicted_over_actual": 0.9563188753035139
+      },
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": "equal",
+        "calibration": "level",
+        "pr_auc": 0.08278101473623525,
+        "roc_auc": 0.7717397900493653,
+        "brier": 0.013128608812491331,
+        "poisson_deviance": 0.1331881100062556,
+        "top5pct_share_of_accidents": 0.3246268656716418,
+        "predicted_over_actual": 0.9533582089552238
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": "equal",
+        "calibration": "level",
+        "pr_auc": 0.08457933833799947,
+        "roc_auc": 0.8041321229729641,
+        "brier": 0.0130591045075798,
+        "poisson_deviance": 0.10173760034350762,
+        "top5pct_share_of_accidents": 0.33302238805970147,
+        "predicted_over_actual": 0.9533582089552238
+      },
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": "equal",
+        "calibration": "trend",
+        "pr_auc": 0.08278101473623525,
+        "roc_auc": 0.7717397900493653,
+        "brier": 0.013163981744711555,
+        "poisson_deviance": 0.1335094638448025,
+        "top5pct_share_of_accidents": 0.3246268656716418,
+        "predicted_over_actual": 1.0388167735530085
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": "equal",
+        "calibration": "trend",
+        "pr_auc": 0.08457933833799947,
+        "roc_auc": 0.8041321229729641,
+        "brier": 0.013064024888165023,
+        "poisson_deviance": 0.10172648080610205,
+        "top5pct_share_of_accidents": 0.33302238805970147,
+        "predicted_over_actual": 1.0388167735530085
+      },
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": 4,
+        "calibration": "none",
+        "pr_auc": 0.0839391646419395,
+        "roc_auc": 0.7697484865017649,
+        "brier": 0.013095390258437716,
+        "poisson_deviance": 0.1335239540992787,
+        "top5pct_share_of_accidents": 0.3218283582089552,
+        "predicted_over_actual": 0.8074781337412461
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": 4,
+        "calibration": "none",
+        "pr_auc": 0.08481052445912825,
+        "roc_auc": 0.8020343453996883,
+        "brier": 0.013056327667585518,
+        "poisson_deviance": 0.10191060810363196,
+        "top5pct_share_of_accidents": 0.3460820895522388,
+        "predicted_over_actual": 0.9859614483486787
+      },
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": 4,
+        "calibration": "level",
+        "pr_auc": 0.0839391646419395,
+        "roc_auc": 0.769748486501765,
+        "brier": 0.01312550864603612,
+        "poisson_deviance": 0.13358891573782972,
+        "top5pct_share_of_accidents": 0.3218283582089552,
+        "predicted_over_actual": 0.9533582089552238
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": 4,
+        "calibration": "level",
+        "pr_auc": 0.08481052445912825,
+        "roc_auc": 0.8020343453996883,
+        "brier": 0.013056137430441104,
+        "poisson_deviance": 0.10193990792780183,
+        "top5pct_share_of_accidents": 0.3460820895522388,
+        "predicted_over_actual": 0.9533582089552237
+      },
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": 4,
+        "calibration": "trend",
+        "pr_auc": 0.0839391646419395,
+        "roc_auc": 0.769748460208636,
+        "brier": 0.01316055742107791,
+        "poisson_deviance": 0.1339102695763766,
+        "top5pct_share_of_accidents": 0.3218283582089552,
+        "predicted_over_actual": 1.0388167735530085
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": 4,
+        "calibration": "trend",
+        "pr_auc": 0.08481052445912825,
+        "roc_auc": 0.8020343453996883,
+        "brier": 0.01305954205731576,
+        "poisson_deviance": 0.10192878839039628,
+        "top5pct_share_of_accidents": 0.3460820895522388,
+        "predicted_over_actual": 1.0388167735530085
+      },
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": 2,
+        "calibration": "none",
+        "pr_auc": 0.08196872404446338,
+        "roc_auc": 0.7631692357244743,
+        "brier": 0.01312380573479266,
+        "poisson_deviance": 0.1350128972806625,
+        "top5pct_share_of_accidents": 0.3218283582089552,
+        "predicted_over_actual": 0.8401509050442112
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": 2,
+        "calibration": "none",
+        "pr_auc": 0.08463339874098683,
+        "roc_auc": 0.8020840459866825,
+        "brier": 0.013059063983367121,
+        "poisson_deviance": 0.101897675074103,
+        "top5pct_share_of_accidents": 0.34328358208955223,
+        "predicted_over_actual": 1.0038341792425527
+      },
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": 2,
+        "calibration": "level",
+        "pr_auc": 0.0819688353754812,
+        "roc_auc": 0.7631693014572966,
+        "brier": 0.013157312415143445,
+        "poisson_deviance": 0.13512446022514274,
+        "top5pct_share_of_accidents": 0.3218283582089552,
+        "predicted_over_actual": 0.9533582089552237
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": 2,
+        "calibration": "level",
+        "pr_auc": 0.08463339874098683,
+        "roc_auc": 0.8020840459866825,
+        "brier": 0.013058137472138407,
+        "poisson_deviance": 0.10192961311775975,
+        "top5pct_share_of_accidents": 0.34328358208955223,
+        "predicted_over_actual": 0.9533582089552238
+      },
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": 2,
+        "calibration": "trend",
+        "pr_auc": 0.0819688353754812,
+        "roc_auc": 0.7631693014572966,
+        "brier": 0.013197823633811228,
+        "poisson_deviance": 0.1354458140636896,
+        "top5pct_share_of_accidents": 0.3218283582089552,
+        "predicted_over_actual": 1.0388167735530083
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": 2,
+        "calibration": "trend",
+        "pr_auc": 0.08463339874098683,
+        "roc_auc": 0.8020840459866825,
+        "brier": 0.013061623521919698,
+        "poisson_deviance": 0.10191849358035418,
+        "top5pct_share_of_accidents": 0.34328358208955223,
+        "predicted_over_actual": 1.0388167735530085
+      }
+    ],
+    "2022": [
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": "equal",
+        "calibration": "none",
+        "pr_auc": 0.08441450544108259,
+        "roc_auc": 0.7703730425255725,
+        "brier": 0.01253832742442515,
+        "poisson_deviance": 0.131869247790179,
+        "top5pct_share_of_accidents": 0.3532289628180039,
+        "predicted_over_actual": 0.784344623084124
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": "equal",
+        "calibration": "none",
+        "pr_auc": 0.08952064170331314,
+        "roc_auc": 0.8106441072439458,
+        "brier": 0.012498011239653193,
+        "poisson_deviance": 0.0972783505650547,
+        "top5pct_share_of_accidents": 0.36007827788649704,
+        "predicted_over_actual": 0.9343094122794813
+      },
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": "equal",
+        "calibration": "level",
+        "pr_auc": 0.08441450544108259,
+        "roc_auc": 0.7703730425255725,
+        "brier": 0.012561709390355261,
+        "poisson_deviance": 0.13197852814809433,
+        "top5pct_share_of_accidents": 0.3532289628180039,
+        "predicted_over_actual": 0.9530332681017613
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": "equal",
+        "calibration": "level",
+        "pr_auc": 0.08952064170331314,
+        "roc_auc": 0.8106441072439458,
+        "brier": 0.012496326018419697,
+        "poisson_deviance": 0.09724782442578049,
+        "top5pct_share_of_accidents": 0.36007827788649704,
+        "predicted_over_actual": 0.9530332681017615
+      },
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": "equal",
+        "calibration": "trend",
+        "pr_auc": 0.08441497267576063,
+        "roc_auc": 0.7703720973886606,
+        "brier": 0.01255583519476843,
+        "poisson_deviance": 0.13191646387249484,
+        "top5pct_share_of_accidents": 0.3532289628180039,
+        "predicted_over_actual": 0.9308390766107064
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": "equal",
+        "calibration": "trend",
+        "pr_auc": 0.08952064170331314,
+        "roc_auc": 0.8106441072439458,
+        "brier": 0.012498369706172976,
+        "poisson_deviance": 0.09728519971031722,
+        "top5pct_share_of_accidents": 0.36007827788649704,
+        "predicted_over_actual": 0.9308390766107066
+      },
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": 4,
+        "calibration": "none",
+        "pr_auc": 0.08453623265964642,
+        "roc_auc": 0.767725809919324,
+        "brier": 0.012546441413258697,
+        "poisson_deviance": 0.1323280958385235,
+        "top5pct_share_of_accidents": 0.3424657534246575,
+        "predicted_over_actual": 0.8053528826782793
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": 4,
+        "calibration": "none",
+        "pr_auc": 0.08979737215996364,
+        "roc_auc": 0.8091005342954845,
+        "brier": 0.012495643000402028,
+        "poisson_deviance": 0.0974700081304125,
+        "top5pct_share_of_accidents": 0.35812133072407043,
+        "predicted_over_actual": 0.9627001991451999
+      },
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": 4,
+        "calibration": "level",
+        "pr_auc": 0.08453623265964642,
+        "roc_auc": 0.7677258099193243,
+        "brier": 0.012570317177814443,
+        "poisson_deviance": 0.13247388396041845,
+        "top5pct_share_of_accidents": 0.3424657534246575,
+        "predicted_over_actual": 0.9530332681017613
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": 4,
+        "calibration": "level",
+        "pr_auc": 0.08979737215996364,
+        "roc_auc": 0.8091005342954845,
+        "brier": 0.012496361851857188,
+        "poisson_deviance": 0.09748161756836257,
+        "top5pct_share_of_accidents": 0.35812133072407043,
+        "predicted_over_actual": 0.9530332681017613
+      },
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": 4,
+        "calibration": "trend",
+        "pr_auc": 0.08453623265964642,
+        "roc_auc": 0.7677258099193243,
+        "brier": 0.012564350849407178,
+        "poisson_deviance": 0.13241181968481897,
+        "top5pct_share_of_accidents": 0.3424657534246575,
+        "predicted_over_actual": 0.9308390766107066
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": 4,
+        "calibration": "trend",
+        "pr_auc": 0.08979737215996364,
+        "roc_auc": 0.8091005342954845,
+        "brier": 0.012498434243227559,
+        "poisson_deviance": 0.09751899285289929,
+        "top5pct_share_of_accidents": 0.35812133072407043,
+        "predicted_over_actual": 0.9308390766107065
+      },
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": 2,
+        "calibration": "none",
+        "pr_auc": 0.08242466143982248,
+        "roc_auc": 0.7618510443406734,
+        "brier": 0.012574790871319597,
+        "poisson_deviance": 0.13374005141312553,
+        "top5pct_share_of_accidents": 0.337573385518591,
+        "predicted_over_actual": 0.826783629380065
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": 2,
+        "calibration": "none",
+        "pr_auc": 0.08679899978713353,
+        "roc_auc": 0.8084132074473063,
+        "brier": 0.01251009526670504,
+        "poisson_deviance": 0.09767234206682028,
+        "top5pct_share_of_accidents": 0.34148727984344424,
+        "predicted_over_actual": 0.9776737066958548
+      },
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": 2,
+        "calibration": "level",
+        "pr_auc": 0.08242466143982248,
+        "roc_auc": 0.7618510443406735,
+        "brier": 0.012604262050888299,
+        "poisson_deviance": 0.13390690155209545,
+        "top5pct_share_of_accidents": 0.337573385518591,
+        "predicted_over_actual": 0.9530332681017613
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": 2,
+        "calibration": "level",
+        "pr_auc": 0.08679899978713353,
+        "roc_auc": 0.8084132074473063,
+        "brier": 0.012511265703287047,
+        "poisson_deviance": 0.09769651986466513,
+        "top5pct_share_of_accidents": 0.34148727984344424,
+        "predicted_over_actual": 0.9530332681017613
+      },
+      {
+        "model": "Baseline (segment rate x profile)",
+        "half_life": 2,
+        "calibration": "trend",
+        "pr_auc": 0.08242469813990384,
+        "roc_auc": 0.7618510511894917,
+        "brier": 0.012597079768354651,
+        "poisson_deviance": 0.13384483727649596,
+        "top5pct_share_of_accidents": 0.337573385518591,
+        "predicted_over_actual": 0.9308390766107066
+      },
+      {
+        "model": "Gradient boosting (Poisson)",
+        "half_life": 2,
+        "calibration": "trend",
+        "pr_auc": 0.08679899978713353,
+        "roc_auc": 0.8084132074473063,
+        "brier": 0.012512938998602972,
+        "poisson_deviance": 0.09773389514920185,
+        "top5pct_share_of_accidents": 0.34148727984344424,
+        "predicted_over_actual": 0.9308390766107065
+      }
+    ]
+  },
+  "note": "2024 not scored (kept for the freeze); 2025-2026 not loaded."
+}

@@ -1,0 +1,97 @@
+{
+  "unit": "0.25-degree weather cell x date x 3-hour block; y = severe or fatal interurban accidents",
+  "weather_features": [
+    "rain_mm",
+    "temp_mean",
+    "temp_max",
+    "humidity",
+    "gust_max",
+    "cloud",
+    "days_since_rain"
+  ],
+  "time_features": [
+    "month",
+    "block",
+    "day_type"
+  ],
+  "rows": 1285680,
+  "accidents": 6987,
+  "note": "2024-2026 not used. Observed weather; the app would need a forecast or a switch.",
+  "validation": {
+    "2023": {
+      "exposure only (baseline)": {
+        "poisson_deviance": 0.05732190741708133,
+        "pr_auc": 0.028887717993197497,
+        "predicted_over_actual": 0.8505145842087394
+      },
+      "time only": {
+        "poisson_deviance": 0.05790176137864209,
+        "pr_auc": 0.029923675431251018,
+        "predicted_over_actual": 0.7341621987662275
+      },
+      "time + weather": {
+        "poisson_deviance": 0.057780061746670074,
+        "pr_auc": 0.02907616966417793,
+        "predicted_over_actual": 0.7606257493828008
+      },
+      "weather_gain_vs_time_only": {
+        "deviance_change": {
+          "mean": -0.00012219898499150187,
+          "ci95": [
+            -0.00027440113369216516,
+            2.288629752861449e-05
+          ]
+        },
+        "pr_auc_change": {
+          "mean": -0.0008509041309724719,
+          "ci95": [
+            -0.0029513185612787124,
+            0.0008445804894655807
+          ]
+        }
+      },
+      "permutation_importance_deviance_rise": {
+        "rain_mm": 9.683631926072725e-06,
+        "temp_mean": 0.00011278385518754634,
+        "temp_max": -1.0977742152711948e-05,
+        "humidity": 6.042986340878039e-05,
+        "gust_max": 6.506740461667548e-05,
+        "cloud": 2.5510341431287758e-05,
+        "days_since_rain": 0.00018768073733396728
+      }
+    },
+    "2022": {
+      "exposure only (baseline)": {
+        "poisson_deviance": 0.05495433271650209,
+        "pr_auc": 0.030159364271436548,
+        "predicted_over_actual": 0.8768371253202926
+      },
+      "time only": {
+        "poisson_deviance": 0.05564308629199521,
+        "pr_auc": 0.030091022710357934,
+        "predicted_over_actual": 0.7236452925482078
+      },
+      "time + weather": {
+        "poisson_deviance": 0.05563146759721185,
+        "pr_auc": 0.030446674977699612,
+        "predicted_over_actual": 0.7324066615108273
+      },
+      "weather_gain_vs_time_only": {
+        "deviance_change": {
+          "mean": -7.4615971538886705e-06,
+          "ci95": [
+            -0.00021294992996638023,
+            0.0001662999634651071
+          ]
+        },
+        "pr_auc_change": {
+          "mean": 0.00048546151086071963,
+          "ci95": [
+            -0.0008645178870786533,
+            0.002373950771148247
+          ]
+        }
+      }
+    }
+  }
+}
