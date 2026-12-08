@@ -9,5 +9,7 @@ holidays==0.109
 pytest==9.2.0
 scipy==1.18.1
 pyproj==3.8.0
+osmium==4.3.2          # only to build the OSM features (src.roadrisk_osm), not used by the app
+python-calamine==0.10.0 # only to read the CBS traffic-count .xls files (src.roadrisk_volume), not used by the app
 matplotlib==3.11.2
 jupyter==1.1.1
