@@ -20,3 +20,19 @@ def test_load_inputs_drops_held_out_and_future_years(tmp_path, monkeypatch):
     assert sorted(a["year"]) == [2015, 2024]
     assert panel["year"].min() == m.FIRST_YEAR and panel["year"].max() == m.TEST_YEAR
     assert panel["accidents"].sum() == 2
+
+
+def test_place_as_of_uses_no_cbs_point_of_the_evaluated_year_or_later():
+    cbs = pd.DataFrame({"pk_teuna_fikt": [1, 2], "road": [1.0, 1.0], "X": [0.0, 5000.0],
+                        "Y": [0.0, 0.0], "segment": ["1-0", "1-4"], "year": [2020, 2024]})
+    acc = pd.DataFrame({
+        "year": [2018, 2018, 2024, 2025], "road": [1.0] * 4,
+        "X": [100.0, 5100.0, 5000.0, 5000.0], "Y": [0.0] * 4,
+        # as placed by roadrisk_anyway, through all CBS points (2020-2024)
+        "segment": ["1-0", "1-4", "1-4", "1-4"], "dist_m": [100.0, 100.0, 0.0, 0.0],
+    })
+    out = m.place_as_of(acc, cbs, 2024)
+    assert out["year"].tolist() == [2018, 2018, 2024]                  # later years dropped
+    assert out.loc[0, "segment"] == "1-0"                              # through the 2020 point
+    assert pd.isna(out.loc[1, "segment"])                              # only a 2024 point was near
+    assert out.loc[2, "segment"] == "1-4"                              # the label keeps its place

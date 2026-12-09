@@ -51,9 +51,11 @@ Academic team project: Vibe Coding with Claude, Ariel University, Fall 2026.
 - **The app's model since 9.12: severe and fatal accidents only** (`src/roadrisk_severe_model.py`).
   - **Why:** decision of 1.12, light accidents are ignored. A check on 9.12 showed that light accidents are reported less every year (interurban: -38% from 2021 to 2024, while severe and fatal rose 19%).
   - **Data:** ANYWAY exports in `data/raw/roadrisk/dataAccidents/` (killed and severely injured, exported with light injuries unchecked). `src/roadrisk_anyway.py` places them on the CBS segments (93% on the same segment). The training years are 2015–2024. 2025–2026 are held out.
-  - **Method:** the same features, algorithms and decision rule as M3. The algorithm is chosen on 2023 (gradient boosting); the test is 2024, run once on 9.12.
-  - **Results on 2024:** PR-AUC 0.100 vs 0.094 for the baseline, with a 95% CI of the gain of +0.001 to +0.011. A random guess gets 0.015. Deviance 0.105 vs 0.132. The model predicts 93% of the actual count; the baseline predicts 74%.
-  - **Saved files:** `models/roadrisk_severe_model.joblib` and `roadrisk_severe_metrics.json`.
+  - **Method:** the same features, algorithms and decision rule as M3. The algorithm is chosen on 2023 (random forest since the 9.12 leak fix; gradient boosting before it); the test is 2024.
+  - **Leakage rule (9.12):** in validation and test, accidents before the evaluated year Y are placed only through CBS points of years before Y (`place_as_of`). Placing them through all 2020–2024 points leaked Y into the history and inflated PR-AUC by about 0.001–0.002.
+  - **Results on 2024 (after the fix):** random forest PR-AUC 0.098 vs 0.092 for the baseline, with a 95% CI of the gain of +0.002 to +0.010. A random guess gets 0.015. Deviance 0.107 vs 0.142. The model predicts 92% of the actual count; the baseline predicts 74%.
+  - **Known data issues (not fixed):** the 2015–2019 placement is noisier. Possible recording drift: non-fatal severe +42% vs fatal +14% (2015–17 to 2022–24), and junction accidents almost doubled. 2026 locations are mostly km-centre (only 32% exact).
+  - **Saved files:** `models/roadrisk_severe_model.joblib` (compressed, about 9 MB) and `roadrisk_severe_metrics.json`.
 - **App (done 29.11, switched 9.12):** `RoadRisk(New)/app.py` (Streamlit, Hebrew RTL, 3 tabs: segment check, top segments, model card). It loads only `models/roadrisk_severe_model.joblib` and `roadrisk_severe_metrics.json`, so it can be deployed without the data. Tests: `tests/test_app.py` (AppTest).
 - **Severity model (done 29.11, removed from the app 9.12, not relevant):** `src/roadrisk_severity.py`.
   - **Question:** P(fatal or severe | an accident) per segment × block × day type. Features are only what is known before an accident, from earlier years.

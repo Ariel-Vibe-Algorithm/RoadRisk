@@ -131,20 +131,22 @@ To retrain, run `python -m src.roadrisk_model` (about 30 seconds).
 | **Unit / y** | As in M3: segment × year × 3-hour block × day type. y = severe or fatal accidents in the cell. 1.5% of 2024 cells have one |
 | **X, algorithms, decision rule** | Exactly as in M3 (same code) |
 | **Split** | 2015 is history only. Choose on 2023 (train 2016–2022), test on 2024 (train 2016–2023), production on 2016–2024 |
+| **Placement without the future** | ANYWAY has no km post, so each accident is placed through the nearest CBS accident (2020–2024). When year Y is evaluated, the accidents before Y are placed again through CBS points of earlier years only. Otherwise the history would be placed through points of Y itself, and old accidents with no later CBS accident nearby would be dropped. That leak was found and fixed on 9.12: before the fix every reported PR-AUC was about 0.001–0.002 too high |
 
-**Results on 2024 (test, one run):**
+**Results on 2024 (test, one run after the placement fix):**
 
 | Model | PR-AUC | ROC-AUC | Poisson deviance | Top 5% hold | Predicted / actual |
 |---|---|---|---|---|---|
 | Random guess | 0.015 | 0.500 | | | |
-| Baseline (segment rate × profile) | 0.094 | 0.786 | 0.132 | 34.8% | 0.74 |
-| Poisson GLM | 0.097 | 0.806 | 0.108 | 34.8% | 1.20 |
-| Random forest | 0.099 | 0.814 | 0.106 | 35.0% | 0.92 |
-| **Gradient boosting (chosen on 2023)** | **0.100** | **0.818** | **0.105** | **35.1%** | **0.93** |
+| Baseline (segment rate × profile) | 0.092 | 0.767 | 0.142 | 34.5% | 0.74 |
+| Poisson GLM | 0.096 | 0.802 | 0.108 | 34.7% | 1.20 |
+| **Random forest (chosen on 2023)** | **0.098** | **0.808** | **0.107** | **34.5%** | **0.92** |
+| Gradient boosting | 0.099 | 0.814 | 0.106 | 34.8% | 0.93 |
 
-- **Chosen model:** gradient boosting won on 2023 (PR-AUC 0.0846 vs 0.0841 random forest, 0.0838 GLM, 0.0828 baseline).
-- **Gain over the baseline:** PR-AUC +0.006, 95% segment-bootstrap interval +0.001 to +0.011, so **the app uses the model**. The bigger gain is in deviance (0.105 vs 0.132): the model follows the rising level (93% of actual) much better than the baseline (74%).
-- **Ceiling:** if the model's rates were the true ones, a perfect model would get PR-AUC ≈ 0.095; with more hidden variation (sd 0.5 / 1.0) 0.114 / 0.156. The model is close to what history allows.
+- **Chosen model:** random forest won on 2023 (PR-AUC 0.0839 vs 0.0829 gradient boosting, 0.0821 GLM, 0.0805 baseline). Gradient boosting's slightly higher 2024 score was not used to choose. Before the placement fix gradient boosting had won on 2023.
+- **Gain over the baseline:** PR-AUC +0.006, 95% segment-bootstrap interval +0.002 to +0.010, so **the app uses the model**. The bigger gain is in deviance (0.107 vs 0.142): the model follows the rising level (92% of actual) much better than the baseline (74%).
+- **Ceiling:** if the model's rates were the true ones, a perfect model would get PR-AUC ≈ 0.092; with more hidden variation (sd 0.5 / 1.0) 0.114 / 0.162. The model is close to what history allows.
+- **Known data issues (9.12 check, not fixed):** placement of 2015–2019 accidents is noisier (about 7% on a wrong segment, vs almost none for 2020–2024); non-fatal severe accidents rose 42% from 2015–17 to 2022–24 while fatal ones rose 14%, and severe accidents at junctions almost doubled. This may be a change in how severity or junctions are recorded (not verified).
 - **Files:** `src/roadrisk_severe_model.py`, `models/roadrisk_severe_model.joblib`, `models/roadrisk_severe_metrics.json`. To retrain: `python -m src.roadrisk_anyway`, then `python -m src.roadrisk_severe_model`.
 
 ## Second model: severity classifier (no longer in the app)
