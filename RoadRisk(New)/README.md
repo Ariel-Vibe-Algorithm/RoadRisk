@@ -100,7 +100,18 @@ The M3 model has to beat the segment's past-rate baseline.
 - **Chosen model:** gradient boosting was chosen on the 2023 validation (PR-AUC 0.241 vs 0.239 for the forest), so the forest's slightly higher test score was not used to choose.
 - **Gain over the baseline:** PR-AUC +0.007. The 95% bootstrap interval (resampling whole segments) is +0.001 to +0.013. The gain is small but above zero, so **the app uses the model**.
 - **Over-prediction:** all models still predict more accidents than happened in 2024, because accidents fell year after year. The model reduces this from 20% to 11%.
-- **Ceiling:** a simulation estimates that PR-AUC can't go much above about 0.29 with this data. Accidents are largely random, so even a model that knew every cell's exact risk would not rank them perfectly.
+- **Ceiling:** accidents are largely random, so even a model that knew every cell's exact risk would not rank them perfectly. `ceiling_report()` in `src/roadrisk_model.py` estimates how far PR-AUC on 2024 could go:
+
+| Scenario (2024) | PR-AUC |
+|---|---|
+| Random guess | 0.033 |
+| **Our model (actual)** | **0.242** |
+| Perfect model, if true risk = the model's rates (Poisson simulation) | 0.234 |
+| Perfect model, if true risk varies more than the model sees (gamma noise, sd 0.5) | 0.266 |
+| Perfect model, if true risk varies much more (sd 1.0) | 0.323 |
+| "Cheating oracle": each cell's rate over all years, **including 2024** | 0.274 |
+
+  So the model is already close to what accident history allows; a realistic ceiling is about 0.27–0.32. Going much higher would need real-time data (traffic sensors, speeds), which is not public. The sd values are assumptions, not measured.
 
 **Files:**
 

@@ -187,6 +187,46 @@ def bootstrap_pr_auc_gain(data: pd.DataFrame, lam_model, lam_base, n: int = 300,
     return {"mean": float(np.mean(gains)), "ci95": [float(lo), float(hi)]}
 
 
+def pr_auc_ceiling(lam, extra_sd: float = 0.0, n_sims: int = 20, seed: int = 0) -> float:
+    """PR-AUC that a PERFECT model would get if the true expected counts were `lam`.
+
+    Accidents are drawn as Poisson(true rate) many times and scored with the true
+    rate itself, so the result is the ceiling set by chance alone. `extra_sd` > 0
+    multiplies the rates by gamma noise (mean 1, that sd): true risk varying more
+    than the model sees, which raises the ceiling.
+    """
+    rng = np.random.default_rng(seed)
+    lam = np.asarray(lam, dtype=float)
+    scores = []
+    for _ in range(n_sims):
+        true = lam
+        if extra_sd > 0:
+            k = 1 / extra_sd**2
+            true = lam * rng.gamma(k, 1 / k, len(lam))
+        y = rng.poisson(true) > 0
+        if y.any():
+            scores.append(average_precision_score(y, true))
+    return float(np.mean(scores))
+
+
+def ceiling_report(test: pd.DataFrame, lam_model, panel: pd.DataFrame) -> dict:
+    """How far PR-AUC on the test year could go, to put the model's score in context."""
+    counts = test["accidents"].to_numpy()
+    lam = np.asarray(lam_model) * counts.sum() / np.sum(lam_model)  # level-calibrated to the test year
+    cells = ["segment", "block", "day_type"]
+    g = panel.groupby(cells)[["accidents", "n_days"]].sum()
+    peek = test[cells].merge((g["accidents"] / g["n_days"]).rename("r"), left_on=cells,
+                             right_index=True, how="left")["r"].to_numpy()
+    return {
+        "random_guess": float((counts > 0).mean()),
+        "if_model_rates_were_true": pr_auc_ceiling(lam),
+        "if_true_risk_varies_more_sd_0.5": pr_auc_ceiling(lam, extra_sd=0.5),
+        "if_true_risk_varies_more_sd_1.0": pr_auc_ceiling(lam, extra_sd=1.0),
+        # Not a model: it uses the test year's own accidents (all years' cell rate)
+        "cheating_oracle_cell_rate_incl_test_year": float(average_precision_score(counts > 0, peek)),
+    }
+
+
 # ---------------------------------------------------------------------- inference
 def future_rows(h: dict, days_per_year: dict[int, float]) -> pd.DataFrame:
     """Every (segment, block, day type) of the network, as rows for a coming year."""
@@ -239,6 +279,8 @@ def main() -> None:
     gain = bootstrap_pr_auc_gain(test, lam_test[best], lam_base)
     beats = results[best]["pr_auc"] > results["Baseline (segment rate x profile)"]["pr_auc"] and gain["ci95"][0] > 0
     print(f"chosen: {best} | PR-AUC gain on 2024 {gain['mean']:+.4f}, 95% CI {gain['ci95']} | used in app: {beats}")
+    ceiling = ceiling_report(test, lam_test[best], panel)
+    print(f"PR-AUC ceiling 2024: {ceiling}")
 
     # 3. Production model: all labelled years; features for the future come from 2020-2024
     final = fit(make_models()[best], build_dataset(panel, acc, [2021, 2022, 2023, 2024]))
@@ -261,6 +303,7 @@ def main() -> None:
         "validation_2023": validation,
         "test_2024": results,
         "pr_auc_gain_vs_baseline_2024": gain,
+        "pr_auc_ceiling_2024": ceiling,
         "model_used_in_app": bool(beats),
     }, indent=2), encoding="utf-8")
     print("saved models/roadrisk_model.joblib and models/roadrisk_metrics.json")

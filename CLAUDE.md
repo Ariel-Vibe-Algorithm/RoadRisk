@@ -3,8 +3,10 @@
 Academic team project: Vibe Coding with Claude, Ariel University, Fall 2026.
 
 **Course milestones:**
-- **M3, 16.12:** a trained, evaluated, saved ML model, used for inference in a Streamlit app.
-- **Deployment, 23.12:** Streamlit Community Cloud.
+- **9.12, 14:00 (Zoom):** bring `baseline.md` on `main`, merged through a PR that another team member approved. The meeting opens with a quick round: "what is your baseline?"
+- **16.12:** an M3 working session on integrating the model into the app.
+- **M3 submission, 23.12, 14:00 (changed by the instructor on 6.12):** the first model inside the app. It is graded per role. The detailed requirements are in the M3 assignment on MoodLearn and are not in the repo yet.
+- **Deployment:** Streamlit Community Cloud. The original date was 23.12. The instructor's 6.12 message does not say whether deployment is part of M3.
 - **Demo day, 6.1.2027.**
 
 **Course rules:** plain scikit-learn models; a baseline first; a chronological split; and honest reporting.

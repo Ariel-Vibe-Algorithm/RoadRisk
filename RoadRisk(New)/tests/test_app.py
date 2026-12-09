@@ -23,6 +23,7 @@ def test_app_renders_all_tabs():
     at = run_app()
     assert len(at.tabs) == 3
     assert any("PR-AUC" in m.value for m in at.markdown)
+    assert any("כמה גבוה אפשר" in s.value for s in at.subheader)  # the PR-AUC ceiling section
 
 
 def test_changing_controls_updates_the_reading():
