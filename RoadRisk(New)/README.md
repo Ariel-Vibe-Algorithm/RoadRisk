@@ -1,16 +1,16 @@
 # RoadRisk IL: where and when road accidents concentrate
 
-**Target users:** people planning an interurban drive in Israel. RoadRisk shows how many injury accidents are expected on a road segment at a given time of day and day type, compared with other segments.
+**Target users:** people planning an interurban drive in Israel. RoadRisk shows how many **severe or fatal** accidents are expected on a road segment at a given time of day and day type, compared with other segments.
 
-> Academic project. Course: Vibe Coding with Claude, Ariel University, Fall 2026. Status: data, EDA, the M3 model, a second (severity) model and the Streamlit app (`app.py`) are done. Next: deployment to Streamlit Community Cloud.
+> Academic project. Course: Vibe Coding with Claude, Ariel University, Fall 2026. Status: data, EDA, the M3 model and the Streamlit app (`app.py`) are done. Since 9.12 the app uses the model of severe and fatal accidents (see below), not the M3 model of all injury accidents. Next: deployment to Streamlit Community Cloud.
 
 **The app (`streamlit run app.py`)** has three tabs:
 
-- **Check a segment:** choose a road, a 2-km segment, a day type and a time window. You get the model's expected accidents per year, the probability of at least one accident, and a comparison with the average segment. Two charts show the segment by hour and the road's segments.
-- **Top segments:** the 20 segments with the most expected accidents, filtered by day type and time window.
+- **Check a segment:** choose a road, a 2-km segment, a day type and a time window. You get the model's expected severe or fatal accidents per year, the probability of at least one, and a comparison with the average segment. Two charts show the segment by hour and the road's segments.
+- **Top segments:** the 20 segments with the most expected severe or fatal accidents, filtered by day type and time window.
 - **About the model:** the evaluation table and the limitations.
 
-All numbers come from the saved model through `predict_cells`.
+All numbers come from the saved model (`models/roadrisk_severe_model.joblib`) through `predict_cells`.
 
 **[Open the RoadRisk page](https://claude.ai/artifact/1yKYpHBzbkYuGf1gszEiDi)** (Claude artifact):
 
@@ -121,7 +121,35 @@ The M3 model has to beat the segment's past-rate baseline.
 
 To retrain, run `python -m src.roadrisk_model` (about 30 seconds).
 
-## Second model: severity classifier
+## The model in the app: severe and fatal accidents
+
+**Why:** the team decided on 1.12 to ignore light accidents, because the app is about severe and fatal ones. A year-by-year check on 9.12 supports this: on interurban roads, light accidents fell 38% from 2021 to 2024 while severe and fatal accidents rose 19%. That pattern points to fewer light accidents being reported, not to safer roads (cause not verified against an official source). A count that includes light accidents therefore drifts for reasons that are not road safety.
+
+| | |
+|---|---|
+| **Data** | ANYWAY safety-data exports (killed and severely injured people, 2015–2024), merged into accidents and placed on the 3,120 CBS 2-km segments by the nearest CBS accident on the same road (`src/roadrisk_anyway.py`). Check on 2021–2024: 93% land on the same segment as in the CBS file. 2025–2026 are held out and not loaded |
+| **Unit / y** | As in M3: segment × year × 3-hour block × day type. y = severe or fatal accidents in the cell. 1.5% of 2024 cells have one |
+| **X, algorithms, decision rule** | Exactly as in M3 (same code) |
+| **Split** | 2015 is history only. Choose on 2023 (train 2016–2022), test on 2024 (train 2016–2023), production on 2016–2024 |
+
+**Results on 2024 (test, one run):**
+
+| Model | PR-AUC | ROC-AUC | Poisson deviance | Top 5% hold | Predicted / actual |
+|---|---|---|---|---|---|
+| Random guess | 0.015 | 0.500 | | | |
+| Baseline (segment rate × profile) | 0.094 | 0.786 | 0.132 | 34.8% | 0.74 |
+| Poisson GLM | 0.097 | 0.806 | 0.108 | 34.8% | 1.20 |
+| Random forest | 0.099 | 0.814 | 0.106 | 35.0% | 0.92 |
+| **Gradient boosting (chosen on 2023)** | **0.100** | **0.818** | **0.105** | **35.1%** | **0.93** |
+
+- **Chosen model:** gradient boosting won on 2023 (PR-AUC 0.0846 vs 0.0841 random forest, 0.0838 GLM, 0.0828 baseline).
+- **Gain over the baseline:** PR-AUC +0.006, 95% segment-bootstrap interval +0.001 to +0.011, so **the app uses the model**. The bigger gain is in deviance (0.105 vs 0.132): the model follows the rising level (93% of actual) much better than the baseline (74%).
+- **Ceiling:** if the model's rates were the true ones, a perfect model would get PR-AUC ≈ 0.095; with more hidden variation (sd 0.5 / 1.0) 0.114 / 0.156. The model is close to what history allows.
+- **Files:** `src/roadrisk_severe_model.py`, `models/roadrisk_severe_model.joblib`, `models/roadrisk_severe_metrics.json`. To retrain: `python -m src.roadrisk_anyway`, then `python -m src.roadrisk_severe_model`.
+
+## Second model: severity classifier (no longer in the app)
+
+Removed from the app on 9.12: with a target of severe and fatal accidents it is redundant. The code and its saved files stay in the repo.
 
 | | |
 |---|---|
@@ -154,10 +182,11 @@ To retrain, run `python -m src.roadrisk_model` (about 30 seconds).
 ```bash
 python -m pip install -r requirements.txt
 python -m src.roadrisk_data        # raw CBS files -> data/processed/
-python -m src.roadrisk_model       # M3: train, evaluate, save models/roadrisk_model.joblib
-python -m src.roadrisk_severity    # second model: models/roadrisk_severity.joblib
+python -m src.roadrisk_model       # M3 (all injury accidents): models/roadrisk_model.joblib
+python -m src.roadrisk_anyway      # ANYWAY exports -> severe/fatal accidents on CBS segments
+python -m src.roadrisk_severe_model  # the app's model: models/roadrisk_severe_model.joblib
 python -m pytest                   # tests
-streamlit run app.py               # the app (needs only the two files in models/)
+streamlit run app.py               # the app (needs only roadrisk_severe_model.joblib and roadrisk_severe_metrics.json)
 jupyter notebook notebooks/roadrisk_eda.ipynb
 ```
 
@@ -167,8 +196,10 @@ jupyter notebook notebooks/roadrisk_eda.ipynb
 |---|---|
 | `src/roadrisk_data.py` | Load, clean and build the segment panel |
 | `src/roadrisk_model.py` | M3: leakage-safe features, 3 models vs baseline, saved pipeline, inference |
-| `src/roadrisk_severity.py` | Second model: P(fatal or severe) per accident, 2 models vs baseline, saved pipeline |
-| `app.py` | Streamlit app: segment check, top segments (all or severe), model cards. Uses only the saved models |
+| `src/roadrisk_anyway.py` | ANYWAY exports -> severe/fatal accidents placed on the CBS segments |
+| `src/roadrisk_severe_model.py` | The app's model: severe and fatal accidents, M3 features and algorithms, 2015–2024 |
+| `src/roadrisk_severity.py` | Second model: P(fatal or severe) per accident. Not used by the app since 9.12 |
+| `app.py` | Streamlit app: segment check, top segments, model card. Uses only the saved severe/fatal model |
 | `tests/` | Tests on synthetic rows, including a no-leakage test |
 | `notebooks/roadrisk_eda.ipynb` | EDA: column types, quality, distributions, correlation and leakage, baseline |
 | `docs/roadrisk_eda_findings.md` | All conclusions in one file |

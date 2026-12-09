@@ -1,0 +1,105 @@
+{
+  "trained_on": "2026-12-09",
+  "source": "ANYWAY safety-data (killed and severely injured), placed on CBS 2-km segments",
+  "unit": "2-km interurban segment x year x 3-hour block x day type",
+  "target": "severe or fatal accidents in the cell; scores use P(at least one) = 1 - exp(-expected)",
+  "accidents_per_year": {
+    "2015": 725,
+    "2016": 774,
+    "2017": 796,
+    "2018": 711,
+    "2019": 853,
+    "2020": 785,
+    "2021": 974,
+    "2022": 1022,
+    "2023": 1072,
+    "2024": 1154
+  },
+  "chosen_on_validation": 2023,
+  "chosen_algorithm": "Gradient boosting (Poisson)",
+  "validation": {
+    "Baseline (segment rate x profile)": {
+      "pr_auc": 0.08278101473623525,
+      "roc_auc": 0.7717397900493653,
+      "brier": 0.013096458209366842,
+      "poisson_deviance": 0.13321376129863108,
+      "top5pct_share_of_accidents": 0.3246268656716418,
+      "predicted_over_actual": 0.7737765167120401
+    },
+    "Poisson GLM": {
+      "pr_auc": 0.08377133183427884,
+      "roc_auc": 0.7926910294417311,
+      "brier": 0.013101397737202987,
+      "poisson_deviance": 0.10367582903973795,
+      "top5pct_share_of_accidents": 0.3358208955223881,
+      "predicted_over_actual": 1.2236101394054022
+    },
+    "Random forest": {
+      "pr_auc": 0.08410451273734404,
+      "roc_auc": 0.800123104429735,
+      "brier": 0.013063018612302264,
+      "poisson_deviance": 0.10225772063483252,
+      "top5pct_share_of_accidents": 0.333955223880597,
+      "predicted_over_actual": 0.9360108771315191
+    },
+    "Gradient boosting (Poisson)": {
+      "pr_auc": 0.08457933833799947,
+      "roc_auc": 0.8041321229729641,
+      "brier": 0.013059114056157211,
+      "poisson_deviance": 0.10173359080739507,
+      "top5pct_share_of_accidents": 0.33302238805970147,
+      "predicted_over_actual": 0.9563188753035139
+    }
+  },
+  "test_year": 2024,
+  "test": {
+    "Baseline (segment rate x profile)": {
+      "pr_auc": 0.09386485474822079,
+      "roc_auc": 0.7860871166164313,
+      "brier": 0.013817524013340457,
+      "poisson_deviance": 0.13195399944806216,
+      "top5pct_share_of_accidents": 0.3483535528596187,
+      "predicted_over_actual": 0.7441868770934674
+    },
+    "Poisson GLM": {
+      "pr_auc": 0.0969799802896529,
+      "roc_auc": 0.8059629684295017,
+      "brier": 0.013804811095592796,
+      "poisson_deviance": 0.10764503580803494,
+      "top5pct_share_of_accidents": 0.34748700173310226,
+      "predicted_over_actual": 1.1965887079269932
+    },
+    "Random forest": {
+      "pr_auc": 0.09913025933870824,
+      "roc_auc": 0.8137666235635252,
+      "brier": 0.013772816938837244,
+      "poisson_deviance": 0.10606916247973716,
+      "top5pct_share_of_accidents": 0.35008665511265163,
+      "predicted_over_actual": 0.9244643206431995
+    },
+    "Gradient boosting (Poisson)": {
+      "pr_auc": 0.10004043567678517,
+      "roc_auc": 0.8183221521989564,
+      "brier": 0.01375385213873912,
+      "poisson_deviance": 0.10529156563419557,
+      "top5pct_share_of_accidents": 0.3509532062391681,
+      "predicted_over_actual": 0.9280429071968224
+    }
+  },
+  "pr_auc_gain_vs_baseline": {
+    "mean": 0.006249262992080813,
+    "ci95": [
+      0.000979315345932046,
+      0.010687387569168039
+    ]
+  },
+  "pr_auc_ceiling": {
+    "random_guess": 0.014623397435897436,
+    "if_model_rates_were_true": 0.09536805641071408,
+    "if_true_risk_varies_more_sd_0.5": 0.11409537446792642,
+    "if_true_risk_varies_more_sd_1.0": 0.1562159242891314,
+    "cheating_oracle_cell_rate_incl_test_year": 0.16663143047324327
+  },
+  "model_used_in_app": true,
+  "note": "2025-2026 held out and not loaded."
+}
