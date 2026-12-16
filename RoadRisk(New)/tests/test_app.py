@@ -7,9 +7,8 @@ from streamlit.testing.v1 import AppTest
 ROOT = Path(__file__).resolve().parents[1]
 
 pytestmark = pytest.mark.skipif(
-    not (ROOT / "models" / "roadrisk_model.joblib").exists()
-    or not (ROOT / "models" / "roadrisk_severity.joblib").exists(),
-    reason="models not trained (run python -m src.roadrisk_model and python -m src.roadrisk_severity)",
+    not (ROOT / "models" / "roadrisk_severe_model.joblib").exists(),
+    reason="model not trained (run python -m src.roadrisk_severe_model)",
 )
 
 
@@ -23,6 +22,7 @@ def test_app_renders_all_tabs():
     at = run_app()
     assert len(at.tabs) == 3
     assert any("PR-AUC" in m.value for m in at.markdown)
+    assert any("כמה גבוה אפשר" in s.value for s in at.subheader)  # the PR-AUC ceiling section
 
 
 def test_changing_controls_updates_the_reading():
@@ -36,7 +36,7 @@ def test_changing_controls_updates_the_reading():
 
 def test_switching_road_lists_that_roads_segments():
     import joblib
-    seg = joblib.load(ROOT / "models" / "roadrisk_model.joblib")["history"]["seg"]
+    seg = joblib.load(ROOT / "models" / "roadrisk_severe_model.joblib")["history"]["seg"]
     road90 = sorted(seg.loc[seg["road"] == 90, "km"].astype(int))
     at = run_app()
     at.selectbox(key="road").set_value(90).run()
@@ -54,13 +54,10 @@ def test_top_segments_filter():
     assert len(at.dataframe[0].value) == 20
 
 
-def test_severity_is_shown_and_ranks_the_top_table():
+def test_app_is_about_severe_accidents_only():
     at = run_app()
-    assert any("קשה או קטלנית" in m.value for m in at.markdown)
-    assert any("מודל שני" in s.value for s in at.subheader)
-    at.radio(key="trank").set_value("תאונות קשות או קטלניות").run()
-    assert not at.exception
+    assert "קשות" in at.title[0].value
+    assert not any("מודל שני" in s.value for s in at.subheader)      # the severity model was removed
     table = at.dataframe[0].value
-    assert len(table) == 20
-    severe = table["מהן קשות או קטלניות"].to_numpy()
-    assert (severe[:-1] >= severe[1:]).all()                    # sorted by expected severe accidents
+    expected = table["תאונות קשות צפויות בשנה"].to_numpy()
+    assert (expected[:-1] >= expected[1:]).all()                        # top table sorted by the model

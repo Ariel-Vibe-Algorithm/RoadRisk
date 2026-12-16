@@ -13,6 +13,7 @@ from src.roadrisk_model import (
     fit,
     history_features,
     make_models,
+    pr_auc_ceiling,
     predict_cells,
 )
 
@@ -80,6 +81,14 @@ def test_evaluate_perfect_ranking_and_counts():
     assert r["pr_auc"] == pytest.approx(1.0)
     assert r["roc_auc"] == pytest.approx(1.0)
     assert r["predicted_over_actual"] == pytest.approx(lam.sum() / 3)
+
+
+def test_pr_auc_ceiling_reflects_chance_and_heterogeneity():
+    flat = np.full(5000, 0.05)                         # every cell the same risk
+    mixed = np.r_[np.full(4900, 0.001), np.full(100, 3.0)]  # a few cells far riskier
+    assert pr_auc_ceiling(flat) == pytest.approx(1 - np.exp(-0.05), abs=0.02)   # ~ random guess
+    assert pr_auc_ceiling(mixed) > 0.8
+    assert pr_auc_ceiling(flat, extra_sd=1.0) > pr_auc_ceiling(flat)
 
 
 @pytest.mark.parametrize("name", list(make_models()))

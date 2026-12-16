@@ -3,8 +3,10 @@
 Academic team project: Vibe Coding with Claude, Ariel University, Fall 2026.
 
 **Course milestones:**
-- **M3, 16.12:** a trained, evaluated, saved ML model, used for inference in a Streamlit app.
-- **Deployment, 23.12:** Streamlit Community Cloud.
+- **9.12, 14:00 (Zoom):** bring `baseline.md` on `main`, merged through a PR that another team member approved. The meeting opens with a quick round: "what is your baseline?"
+- **16.12:** an M3 working session on integrating the model into the app.
+- **M3 submission, 23.12, 14:00 (changed by the instructor on 6.12):** the first model inside the app. It is graded per role. The detailed requirements are in the M3 assignment on MoodLearn and are not in the repo yet.
+- **Deployment:** Streamlit Community Cloud. The original date was 23.12. The instructor's 6.12 message does not say whether deployment is part of M3.
 - **Demo day, 6.1.2027.**
 
 **Course rules:** plain scikit-learn models; a baseline first; a chronological split; and honest reporting.
@@ -46,13 +48,21 @@ Academic team project: Vibe Coding with Claude, Ariel University, Fall 2026.
   - **Results on 2024:** PR-AUC 0.242 vs 0.235 for the baseline. The 95% segment-bootstrap interval of the gain is +0.001 to +0.013, so the model is used in the app. Deviance 0.183 vs 0.197.
   - **Remaining issue:** all models over-predict 2024 (the model by 11%, the baseline by 20%), because accidents are falling.
   - **Saved file:** the bundle `models/roadrisk_model.joblib` holds the pipeline plus the 2020–2024 history aggregates. `predict_cells()` needs no raw data.
-- **App (done 29.11):** `RoadRisk(New)/app.py` (Streamlit, Hebrew RTL, 3 tabs: segment check, top segments, model card). It loads only `models/roadrisk_model.joblib` and `roadrisk_metrics.json`, so it can be deployed without the data. Tests: `tests/test_app.py` (AppTest).
-- **Severity model (done 29.11):** `src/roadrisk_severity.py`.
+- **The app's model since 9.12: severe and fatal accidents only** (`src/roadrisk_severe_model.py`).
+  - **Why:** decision of 1.12, light accidents are ignored. A check on 9.12 showed that light accidents are reported less every year (interurban: -38% from 2021 to 2024, while severe and fatal rose 19%).
+  - **Data:** ANYWAY exports in `data/raw/roadrisk/dataAccidents/` (killed and severely injured, exported with light injuries unchecked). `src/roadrisk_anyway.py` places them on the CBS segments (93% on the same segment). The training years are 2015–2024. 2025–2026 are held out.
+  - **Method:** the same features, algorithms and decision rule as M3. The algorithm is chosen on 2023 (random forest since the 9.12 leak fix; gradient boosting before it); the test is 2024.
+  - **Leakage rule (9.12):** in validation and test, accidents before the evaluated year Y are placed only through CBS points of years before Y (`place_as_of`). Placing them through all 2020–2024 points leaked Y into the history and inflated PR-AUC by about 0.001–0.002.
+  - **Results on 2024 (after the fix):** random forest PR-AUC 0.098 vs 0.092 for the baseline, with a 95% CI of the gain of +0.002 to +0.010. A random guess gets 0.015. Deviance 0.107 vs 0.142. The model predicts 92% of the actual count; the baseline predicts 74%.
+  - **Known data issues (not fixed):** the 2015–2019 placement is noisier. Possible recording drift: non-fatal severe +42% vs fatal +14% (2015–17 to 2022–24), and junction accidents almost doubled. 2026 locations are mostly km-centre (only 32% exact).
+  - **Saved files:** `models/roadrisk_severe_model.joblib` (compressed, about 9 MB) and `roadrisk_severe_metrics.json`.
+- **App (done 29.11, switched 9.12):** `RoadRisk(New)/app.py` (Streamlit, Hebrew RTL, 3 tabs: segment check, top segments, model card). It loads only `models/roadrisk_severe_model.joblib` and `roadrisk_severe_metrics.json`, so it can be deployed without the data. Tests: `tests/test_app.py` (AppTest).
+- **Severity model (done 29.11, removed from the app 9.12, not relevant):** `src/roadrisk_severity.py`.
   - **Question:** P(fatal or severe | an accident) per segment × block × day type. Features are only what is known before an accident, from earlier years.
   - **Drift:** the severe share rose from 24% (2020) to 40% (2024). The cause has not been checked.
   - **Results on 2024:** logistic regression (chosen on 2023) PR-AUC 0.542 vs 0.508 for the baseline (the segment's past share). The 95% CI of the gain is +0.011 to +0.058. ROC-AUC 0.64.
   - **Calibration:** the model over-shoots 2024 (47% vs 40%). The app shifts the level to the 2024 share with `shift_to_level`. This choice was made after the test, and the docs say so.
-  - **Saved file:** `models/roadrisk_severity.joblib`. The app now needs it as well.
+  - **Saved file:** `models/roadrisk_severity.joblib`. The app no longer uses it.
 - **Next:** deploy to Streamlit Community Cloud (main file `RoadRisk(New)/app.py`), and update the artifact page to show model predictions. Optional: a rain multiplier from Open-Meteo.
 - **Open questions:**
   - The license for committing the CBS-derived parquet files. The portal says "Other (Open)"; the CBS PUF page says no redistribution.
