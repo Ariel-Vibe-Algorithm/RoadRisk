@@ -18,7 +18,10 @@ tr.chosen td{background:var(--soft);font-weight:600}.wrap{overflow-x:auto}
 .note{color:var(--muted);font-size:.9rem}.box{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin:12px 0}
 .hit{color:var(--ok);font-weight:600}.fa{color:#b45309}.miss{color:var(--red);font-weight:600}
 .pill{display:inline-block;padding:0 8px;border-radius:10px;background:var(--red);color:#fff;font-size:.8rem}
-ul{padding-right:20px}
+ul{padding-right:20px}h3{font-size:1.1rem;margin:24px 0 6px}
+.todo{background:#fff8e6;border:2px dashed #d97706;border-radius:8px;padding:12px 16px;margin:12px 0;color:#7c2d12}
+.team p{margin:8px 0}.facts{background:#f7f9fb}.facts-title{margin:0 0 6px;font-weight:600}
+table.facts-table{width:auto;min-width:50%}tr.picked td{background:#fff3cd}
 </style>
 </head>
 <body><main>
@@ -56,22 +59,23 @@ PR-AUC תלוי בכמה האירוע נדיר, ותא עם תאונה קשה נ
 </div>
 
 <h2>2. המודל שבחרנו, ולמה</h2>
-<div class="box">
-<p><b>בחרנו ב-Random forest, על תאונות קשות וקטלניות.</b></p>
+<div class="todo"><b>להשלים (נועם):</b> סעיף 2, המודל שבחרנו ולמה, במילים שלנו. כותבים בקובץ <code>RoadRisk(New)/docs/m3/choice.md</code>.</div>
+<div class="box facts">
+<p class="facts-title">המספרים מאחורי הבחירה <span class="note">(מחושבים בקוד)</span></p>
 <ul>
-<li><b>למה תאונות קשות וקטלניות ולא כל התאונות:</b> זה מה שחשוב למי שנוסע. בנוסף, תאונות קלות נרשמות פחות כל שנה:
-בכבישים הבין-עירוניים התאונות הקלות ירדו ב-38% בין 2021 ל-2024, והקשות והקטלניות עלו ב-19% (בדיקה שלנו על נתוני הלמ"ס; הסיבה עוד לא אומתה מול מקור רשמי).
-ספירה שכוללת את הקלות משתנה מסיבות שאינן בטיחות בדרכים.</li>
-<li><b>הבחירה נעשתה על 2023, לא על המבחן.</b> אימנו על <span class="num">2016–2022</span> ובדקנו על 2023. PR-AUC על 2023:
-<span class="num">Random forest: 0.0839</span>; <span class="num">Gradient boosting (Poisson): 0.0829</span>; <span class="num">Poisson GLM: 0.0821</span>; הכלל <span class="num">0.0805</span>. רק אחרי הבחירה הרצנו את 2024.</li>
-<li><b>הוא מנצח את הכלל על 2024</b>: PR-AUC <span class="num">0.098</span> מול <span class="num">0.092</span>.
+<li><b>המודל שנבחר:</b> Random forest, על תאונות קשות וקטלניות.</li>
+<li><b>הבחירה נעשתה על 2023:</b> אימון על <span class="num">2016–2022</span>, בדיקה על 2023. PR-AUC על 2023:
+<span class="num">Random forest: 0.0839</span>; <span class="num">Gradient boosting (Poisson): 0.0829</span>; <span class="num">Poisson GLM: 0.0821</span>; הכלל <span class="num">0.0805</span>. את 2024 הרצנו רק אחרי הבחירה.</li>
+<li><b>על 2024 (המבחן) המודל מקבל PR-AUC גבוה מהכלל:</b> PR-AUC <span class="num">0.098</span> מול <span class="num">0.092</span>.
 ההפרש הוא <span class="num">+0.0063</span>, ורווח סמך של 95% (bootstrap לפי קטעים שלמים) הוא
 <span class="num">+0.0023</span> עד <span class="num">+0.0100</span>, כולו מעל אפס.
-בתאים שסומנו הוא תופס <span class="num">352</span> תאים עם תאונה, מול <span class="num">352</span> של הכלל.</li>
-<li><b>הוא גם מעריך טוב יותר כמה תאונות יהיו:</b> deviance <span class="num">0.107</span> מול <span class="num">0.142</span>.
-הכלל חוזה <span class="num">-26%</span> ביחס למספר התאונות שהיו ב-2024, והמודל <span class="num">-8%</span>. שניהם חוזים פחות מדי, כי מספר התאונות הקשות והקטלניות עולה (2021: <span class="num">974</span>, 2022: <span class="num">1,022</span>, 2023: <span class="num">1,072</span>, 2024: <span class="num">1,154</span>), וההיסטוריה של כל קטע מגיעה משנים שבהן היו פחות תאונות.</li>
-<li><b>ביושר:</b> על 2024, Gradient boosting (Poisson) קיבל PR-AUC מעט גבוה יותר (<span class="num">0.099</span> מול <span class="num">0.098</span>). ההפרש הוא <span class="num">+0.0009</span>, עם רווח סמך <span class="num">-0.0026</span> עד <span class="num">+0.0041</span>, כולל אפס, כלומר ההפרש בגדר רעש. לא החלפנו מודל, כי בחירה לפי המבחן היא דליפה, וזה המודל שכבר נבחר ונשמר באפליקציה.</li>
-<li><b>האם הכלל הפשוט ניצח את שלושתם?</b> <b>לא.</b> שלושת המודלים מקבלים PR-AUC גבוה מהכלל על 2024. אבל הכלל קרוב, כי תאונות חוזרות לאותם מקומות: ב-<span class="num">10%</span> מהקטעים קרו <span class="num">44%</span> מהתאונות הקשות והקטלניות של <span class="num">2015–2023</span>.</li>
+בתאים שסומנו: <span class="num">352</span> תאים עם תאונה, מול <span class="num">352</span> של הכלל.</li>
+<li><b>כמה תאונות:</b> Poisson deviance <span class="num">0.107</span> מול <span class="num">0.142</span> של הכלל (נמוך = טוב).
+הכלל חוזה <span class="num">-26%</span> ביחס למספר התאונות שהיו ב-2024, והמודל <span class="num">-8%</span>. שניהם חוזים פחות מדי. מספר התאונות הקשות והקטלניות בשנים האחרונות עולה: 2021: <span class="num">974</span>, 2022: <span class="num">1,022</span>, 2023: <span class="num">1,072</span>, 2024: <span class="num">1,154</span>.</li>
+<li><b>הטוב ביותר על המבחן:</b> על 2024, Gradient boosting (Poisson) קיבל PR-AUC מעט גבוה יותר (<span class="num">0.099</span> מול <span class="num">0.098</span>). ההפרש הוא <span class="num">+0.0009</span>, עם רווח סמך <span class="num">-0.0026</span> עד <span class="num">+0.0041</span>, כולל אפס, כלומר ההפרש בגדר רעש.</li>
+<li><b>האם הכלל הפשוט ניצח את שלושתם?</b> <b>לא.</b> שלושת המודלים מקבלים PR-AUC גבוה מהכלל על 2024. ב-<span class="num">10%</span> מהקטעים קרו <span class="num">44%</span> מהתאונות הקשות והקטלניות של <span class="num">2015–2023</span>.</li>
+<li><b>רישום התאונות הקלות (בדיקה מ-9.12 על נתוני הלמ"ס):</b> בכבישים הבין-עירוניים התאונות הקלות ירדו ב-38% בין 2021 ל-2024,
+והקשות והקטלניות עלו ב-19%. הסיבה לא אומתה מול מקור רשמי.</li>
 </ul>
 </div>
 
@@ -115,21 +119,27 @@ PR-AUC תלוי בכמה האירוע נדיר, ותא עם תאונה קשה נ
 </tbody></table></div>
 
 <h2>4. ההסבר שלנו: 30 השורות מול המספר על כל ה-test</h2>
-<div class="box">
-<ul>
-<li><b>ב-30 השורות היו 2 תאים עם תאונה (3 תאונות).</b> לפי השיעור הכללי (<span class="num">1.5%</span>) ציפינו לבערך <span class="num">0.4</span> תאים כאלה.
-המודל חזה ל-30 השורות ביחד <span class="num">0.30</span> תאונות, והכלל <span class="num">0.24</span>.
-על כל המבחן היו <span class="num">1,154</span> תאונות, והמודל חזה <span class="num">1,067</span>, כלומר פחות מהמציאות (<span class="num">-8%</span>). כאן 30 השורות מספרות אותו סיפור כמו כל המבחן.</li>
-<li><b>מה המודל אמר על 30 השורות:</b> הוא סימן 1 תא; 1 מהם עם תאונה, 0 אזעקות שווא.
-הוא החמיץ 1 תא עם תאונה. בתאים האלה המודל צפה לכל היותר <span class="num">0.007</span> תאונות בשנה, כלומר לפי ההיסטוריה של הקטע זו הייתה הפתעה.
-המודל לא אומר "תהיה תאונה" או "לא תהיה". הוא נותן מספר צפוי, ורוב התאים מקבלים מספר קרוב לאפס.</li>
-<li><b>למה אי אפשר לשפוט מודל לפי 30 שורות:</b> <span class="num">28</span> מ-30 הן "שקט, ובצדק". נשמע כמו <span class="num">93%</span> הצלחה,
-אבל "אין תאונה אף פעם" היה מקבל ב-30 השורות האלה בדיוק <span class="num">28</span> מ-30 נכונות, בלי שום מודל.
-עם <span class="num">2</span> מקרים חיוביים בלבד, מקרה אחד יותר או פחות משנה את כל התמונה. זה מזל של הדגימה, לא איכות המודל.</li>
-<li><b>לכן מדווחים את המספר על כל ה-test:</b> PR-AUC <span class="num">0.098</span> על <span class="num">74,880</span> תאים, עם <span class="num">1,095</span> תאים חיוביים.
-הוא בודק אם התאים המסוכנים לפי המודל באמת מקבלים יותר תאונות. ניחוש אקראי מקבל <span class="num">0.015</span>, והכלל <span class="num">0.092</span>.
-מתוך <span class="num">3,744</span> התאים שהמודל סימן, ב-<span class="num">352</span> הייתה תאונה (<span class="num">9%</span>), פי <span class="num">6.4</span> מהשיעור הכללי.</li>
-</ul>
+<div class="todo"><b>להשלים (טל):</b> סעיף 4, מה רואים ב-30 השורות מול המספר על כל ה-test. כותבים בקובץ <code>RoadRisk(New)/docs/m3/explanation.md</code>.</div>
+<h3>שורה אחת שהמודל טעה בה</h3>
+<div class="todo"><b>להשלים (נועם):</b> שורה אחת מ-30 השורות שהמודל טעה בה, ולמה. כותבים בקובץ <code>RoadRisk(New)/docs/m3/error_row.md</code>.</div>
+<div class="box facts">
+<p class="facts-title">המספרים: 30 השורות מול כל ה-test <span class="note">(מחושבים בקוד)</span></p>
+<div class="wrap"><table class="facts-table">
+<thead><tr><th></th><th class="c">30 השורות</th><th class="c">כל ה-test (2024)</th></tr></thead>
+<tbody>
+<tr><td>תאים</td><td class='c num'>30</td><td class='c num'>74,880</td></tr>
+<tr><td>תאים עם תאונה</td><td class='c num'>2 (6.7%)</td><td class='c num'>1,095 (1.5%)</td></tr>
+<tr><td>תאונות בפועל</td><td class='c num'>3</td><td class='c num'>1,154</td></tr>
+<tr><td>תאונות שהמודל חזה</td><td class='c num'>0.30</td><td class='c num'>1,067</td></tr>
+<tr><td>תאונות שהכלל חזה</td><td class='c num'>0.24</td><td class='c num'>850</td></tr>
+<tr><td>תאים שהמודל סימן</td><td class='c num'>1</td><td class='c num'>3,744</td></tr>
+<tr><td>פגיעות</td><td class='c num'>1</td><td class='c num'>352</td></tr>
+<tr><td>אזעקות שווא</td><td class='c num'>0</td><td class='c num'>3,392</td></tr>
+<tr><td>החמצות</td><td class='c num'>1</td><td class='c num'>743</td></tr>
+<tr><td>"שקט, ובצדק"</td><td class='c num'>28</td><td class='c num'>70,393</td></tr>
+<tr><td>PR-AUC של המודל</td><td class='c num'>—</td><td class='c num'>0.098</td></tr>
+</tbody></table></div>
+<p class="note">"מסומן" = התא בין <span class="num">5%</span> התאים המסוכנים ביותר לפי המודל, כמו בטבלה של סעיף 1.</p>
 </div>
 
 <h2>הגבלות</h2>

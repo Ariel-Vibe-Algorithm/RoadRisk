@@ -1,11 +1,13 @@
-"""Tests for src.roadrisk_report: the two errors, the computed sentences and the submission page."""
+"""Tests for src.roadrisk_report: the two errors, the computed sentences, the team's texts and the page."""
 import copy
+import json
 
 import numpy as np
 import pandas as pd
 
-from src.roadrisk_report import (MODEL_NAMES, N_ROWS, RULE, _bias_sentence, _honest, _rule_won,
-                                 flag_errors, never_row, render, threshold, top_share)
+from src.roadrisk_report import (MODEL_NAMES, N_ROWS, RULE, TEAM_FILES, _bias_sentence, _honest,
+                                 _rule_won, clean_text, flag_errors, load_team_texts, md_to_html,
+                                 never_row, parse_error_row, render, text_warnings, threshold, top_share)
 
 CHOSEN = "Random forest"
 
@@ -42,6 +44,9 @@ def test_bias_sentence_follows_the_sign():
     assert "יותר מדי" in _bias_sentence(0.20, 0.11, years, 2024)
     mixed = _bias_sentence(0.05, -0.05, years, 2024)
     assert "מדי" not in mixed and "1,154" in mixed
+    falling = {"2021": 1100, "2022": 1050, "2023": 1000, "2024": 900}
+    assert "יורד" in _bias_sentence(0.2, 0.1, falling, 2024)      # the trend comes from the counts
+    assert "כי" not in _bias_sentence(-0.26, -0.08, years, 2024)   # facts only: the reasons are the team's
 
 
 def _report():
@@ -94,7 +99,61 @@ def test_page_has_the_four_required_parts():
         assert part in page
     assert page.count("<tr><td class='c num'>") == N_ROWS          # the 30 rows
     assert "אזעקות שווא" in page and "החמצות" in page                # both errors
-    assert "קשות וקטלניות" in page and "בחרנו ב-Random forest" in page
+    assert "קשות וקטלניות" in page and "המודל שנבחר:</b> Random forest" in page
     assert "6.5×" in page                                           # 0.098 / 0.015, times random
     assert "{" not in page.split("<style>")[1].split("</style>")[1]   # no unformatted placeholder
     assert render(copy.deepcopy(rep)) == page                        # render does not change the report
+    assert page.count('<div class="todo">') == len(TEAM_FILES)       # no team text yet: three visible gaps
+
+
+def test_page_renders_the_same_from_the_saved_json():
+    rep = _report()                                                 # --render-only reads the JSON back
+    assert render(json.loads(json.dumps(rep))) == render(rep)
+
+
+def test_clean_text_drops_the_instructions():
+    assert clean_text("<!--\nhow to write\n-->\n") is None
+    assert clean_text("<!-- note -->\nשלום\n") == "שלום"
+    assert clean_text(None) is None
+
+
+def test_md_to_html_paragraphs_bullets_bold_and_escaping():
+    out = md_to_html("פסקה **חשובה**\nהמשך\n\n- אחת\n- שתיים\n\n<script>")
+    assert "<p>פסקה <b>חשובה</b> המשך</p>" in out
+    assert "<ul><li>אחת</li><li>שתיים</li></ul>" in out
+    assert "<script>" not in out and "&lt;script&gt;" in out
+
+
+def test_parse_error_row():
+    assert parse_error_row("שורה: 7\nהמודל החמיץ") == (7, "המודל החמיץ")
+    assert parse_error_row("row 12") == (12, None)
+    assert parse_error_row("בלי מספר") == (None, "בלי מספר")
+    assert parse_error_row(None) == (None, None)
+
+
+def test_load_team_texts(tmp_path):
+    (tmp_path / "choice.md").write_text("<!-- instructions -->\nבחרנו", encoding="utf-8")
+    (tmp_path / "explanation.md").write_text("<!-- only instructions -->", encoding="utf-8")
+    assert load_team_texts(tmp_path) == {"choice": "בחרנו", "explanation": None, "error_row": None}
+
+
+def test_page_shows_the_team_texts_and_the_picked_row():
+    rep = _report()                                                 # row 4 (index 3) is the only flagged one
+    rep["rows"][5]["actual"] = 1                                    # row 6: an accident, not flagged = a miss
+    texts = {"choice": "בחרנו ב-**Random forest**", "explanation": "ההסבר של טל",
+             "error_row": "שורה: 6\nהמודל לא סימן את התא"}
+    page = render(rep, texts)
+    assert "בחרנו ב-<b>Random forest</b>" in page and "ההסבר של טל" in page
+    assert 'class="todo"' not in page
+    assert page.count('<tr class="picked">') == 1 and "השורה שבחרנו" in page
+    assert "שורה 6 בטבלה" in page and "המודל לא סימן את התא" in page
+    assert text_warnings(rep, texts) == []
+
+
+def test_text_warnings():
+    rep = _report()
+    assert len(text_warnings(rep, {})) == len(TEAM_FILES)
+    full = {"choice": "x", "explanation": "y"}
+    assert "no line" in text_warnings(rep, {**full, "error_row": "בלי מספר"})[0]
+    assert "not in the table" in text_warnings(rep, {**full, "error_row": "שורה: 31"})[0]
+    assert "was right" in text_warnings(rep, {**full, "error_row": "שורה: 4"})[0]    # row 4 is a hit
