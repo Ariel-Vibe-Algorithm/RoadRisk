@@ -5,9 +5,10 @@ import json
 import numpy as np
 import pandas as pd
 
-from src.roadrisk_report import (MODEL_NAMES, N_ROWS, RULE, TEAM_FILES, _bias_sentence, _honest,
+from src.roadrisk_report import (MODEL_NAMES, N_EACH, N_ROWS, RULE, TEAM_FILES, _bias_sentence, _honest,
                                  _rule_won, clean_text, flag_errors, load_team_texts, md_to_html,
-                                 never_row, parse_error_row, render, text_warnings, threshold, top_share)
+                                 never_row, parse_error_row, render, sample_rows, text_warnings, threshold,
+                                 top_share)
 
 CHOSEN = "Random forest"
 
@@ -30,6 +31,31 @@ def test_flag_share_is_the_same_for_every_model():
 def test_never_row_misses_every_accident_cell():
     r = never_row(np.array([0, 0, 3, 0, 1]))
     assert r["misses"] == 2 and r["false_alarms"] == 0 and r["pr_auc"] == 0.4
+
+
+def _cells(n=1000, seed=1):
+    rng = np.random.default_rng(seed)                               # about 3% of cells with an accident
+    return pd.DataFrame({"accidents": rng.poisson(0.03, n)}, index=rng.permutation(n) + 5000)
+
+
+def test_sample_rows_is_15_and_15():
+    test = _cells()
+    idx = sample_rows(test)
+    assert len(idx) == N_ROWS == 2 * N_EACH and idx.is_unique
+    acc = test.loc[idx, "accidents"]
+    assert (acc > 0).sum() == N_EACH and (acc == 0).sum() == N_EACH
+    assert list(idx) == list(sample_rows(test))                      # the seed fixes the draw
+    assert set(idx) != set(sample_rows(test, seed=1))
+    assert not (acc.iloc[:N_EACH] > 0).all()                         # mixed, not all accidents first
+
+
+def test_sample_rows_fails_without_enough_accident_cells():
+    test = pd.DataFrame({"accidents": [1] * 3 + [0] * 100})
+    try:
+        sample_rows(test)
+    except ValueError:
+        return
+    raise AssertionError("sampling 15 from 3 accident cells must fail, not repeat cells")
 
 
 def test_top_share_of_segments():
@@ -56,11 +82,12 @@ def _report():
     table.update({k: dict(row) for k in [RULE, *MODEL_NAMES]})
     table[RULE].update(pr_auc=.092, poisson_deviance=.142, predicted_over_actual=.74)
     table["Gradient boosting (Poisson)"]["pr_auc"] = .099
-    rows = [{"road": 1, "km": 0, "day_type": i % 3, "block": i % 8, "n_days": 52, "actual": int(i == 3),
+    rows = [{"road": 1, "km": 0, "day_type": i % 3, "block": i % 8, "n_days": 52, "actual": i % 2,
              "rule": .01, "model": .02, "p_any": .02, "flagged": i == 3, "rule_flagged": False}
             for i in range(N_ROWS)]
     return {"test_year": 2024, "first_year": 2015, "train_years": "2016-2023", "validation_year": 2023,
             "flag_share": .05, "seed": 0, "chosen": CHOSEN,
+            "sampling": {"method": "stratified", "n_each": N_EACH, "seed": 0},
             "validation": {RULE: .080, "Poisson GLM": .082, "Random forest": .084,
                            "Gradient boosting (Poisson)": .083},
             "accidents_per_year": {"2021": 974, "2022": 1022, "2023": 1072, "2024": 1154},
@@ -70,8 +97,8 @@ def _report():
                              "gain_vs_chosen": {"mean": .0008, "ci95": [-.001, .003]}},
             "concentration": {"share_of_segments": .1, "share_of_accidents": .4, "years": "2015-2023"},
             "rows": rows,
-            "sample": {"n": N_ROWS, "with_accident": 1, "accidents": 1, "model_sum": .6, "rule_sum": .3,
-                       "flagged": 1, "false_alarms": 0, "misses": 0, "quiet_correct": 29},
+            "sample": {"n": N_ROWS, "with_accident": 15, "accidents": 15, "model_sum": .6, "rule_sum": .3,
+                       "flagged": 1, "false_alarms": 0, "misses": 14, "quiet_correct": 15},
             "whole": {"n": 1000, "segments": 40, "with_accident": 15, "accidents": 16, "model_sum": 14.7,
                       "rule_sum": 11.8, "quiet_correct": 935}}
 
@@ -104,6 +131,24 @@ def test_page_has_the_four_required_parts():
     assert "{" not in page.split("<style>")[1].split("</style>")[1]   # no unformatted placeholder
     assert render(copy.deepcopy(rep)) == page                        # render does not change the report
     assert page.count('<div class="todo">') == len(TEAM_FILES)       # no team text yet: three visible gaps
+
+
+def test_page_explains_the_15_and_15_draw_and_names_the_baseline():
+    page = render(_report())
+    assert '<span class="num">1.5%</span> מהתאים' in page           # 15 of 1000 cells, computed
+    assert '<span class="num">15</span> מכל סוג' in page and "sample_rows(test, 15, seed=0)" in page
+    assert "גרסה 3 של ההנחיות" in page and "לא חוזרים עליה" in page
+    assert "test.sample(30" not in page
+    assert "לפי התכנון: 15 מכל סוג" in page                          # the 50% in part 4 is by design
+    assert "Baseline: &quot;אין תאונה&quot; בכל תא" in page
+    assert "בלי מודל: &quot;" not in page
+
+
+def test_page_from_a_report_before_15_and_15():
+    rep = _report()                                                 # an older report.json, no "sampling"
+    del rep["sampling"]
+    page = render(rep)
+    assert "test.sample(30, random_state=0)" in page and "מכל סוג" not in page
 
 
 def test_page_renders_the_same_from_the_saved_json():
