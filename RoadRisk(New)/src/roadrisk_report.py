@@ -16,7 +16,9 @@ decision of 1.12, in the app since 9.12). It has four parts, as the course asks:
     1. three models vs the baseline and our rule, in one table on the test (2024),
        with both errors (false alarms and misses);
     2. the model we chose, and why;
-    3. 30 random rows of the test: what happened and what the model said;
+    3. 30 random rows of the test: what happened and what the model said. An accident cell
+       is rare (about 1.5% in 2024), so the rows are stratified: 15 random cells with an
+       accident and 15 without (sample_rows), as version 3 of the M3 instructions (16.12) asks;
     4. the 30 rows vs the score on the whole test.
 
 Nothing here is tuned on 2024. The models are refitted exactly as in
@@ -55,14 +57,15 @@ from src.roadrisk_model import (
 
 DOCS = ROOT.parent / "docs"                       # GitHub Pages serves /docs of main
 FLAG_SHARE = 0.05                                 # flag the 5% riskiest cells
-N_ROWS = 30
-SEED = 0                                          # the 30 rows: test.sample(30, random_state=SEED)
+N_EACH = 15                                       # the rows: 15 cells with an accident, 15 without
+N_ROWS = 2 * N_EACH
+SEED = 0                                          # the rows: sample_rows(test, N_EACH, SEED), drawn once
 TOP_SEGMENTS = 0.10                               # "10% of segments hold X% of accidents"
 RULE = sev.BASELINE                               # the rule of baseline.md
 MODEL_NAMES = ["Poisson GLM", "Random forest", "Gradient boosting (Poisson)"]
 
 NAMES_HE = {
-    "never": "בלי מודל: \"אין תאונה\" בכל תא",
+    "never": "Baseline: \"אין תאונה\" בכל תא",
     RULE: "הכלל שלנו: קצב הקטע × פרופיל שעות וימים",
     "Poisson GLM": "מודל 1: Poisson GLM",
     "Random forest": "מודל 2: Random forest",
@@ -188,6 +191,18 @@ def threshold(lam, share: float = FLAG_SHARE) -> float:
     return float(np.sort(np.asarray(lam))[::-1][k - 1])
 
 
+def sample_rows(test: pd.DataFrame, n_each: int = N_EACH, seed: int = SEED) -> pd.Index:
+    """n_each random cells with an accident and n_each without, in one shuffled order.
+
+    The answer is rare, so a plain random sample shows almost no accident cells (2 of 30 in
+    the first draw). The draw is fixed by the seed and is not repeated after seeing it.
+    """
+    has = test["accidents"] > 0
+    picked = pd.concat([test[has].sample(n_each, random_state=seed),
+                        test[~has].sample(n_each, random_state=seed)])
+    return picked.sample(frac=1, random_state=seed).index
+
+
 def top_share(per_segment: pd.Series, share: float = TOP_SEGMENTS) -> float:
     """Share of all accidents that happened on the `share` busiest segments."""
     s = per_segment.sort_values(ascending=False)
@@ -233,9 +248,9 @@ def compute() -> dict:
                      "share_of_accidents": top_share(hist.groupby("segment")["accidents"].sum()),
                      "years": f"{int(hist['year'].min())}-{int(hist['year'].max())}"}
 
-    # The 30 random rows, with what the chosen model and the rule said
+    # The 30 random rows (15 with an accident, 15 without), with what the chosen model and the rule said
     thr_model, thr_rule = threshold(lam[chosen]), threshold(lam[RULE])
-    idx = test.sample(N_ROWS, random_state=SEED).index
+    idx = sample_rows(test)
     rows = []
     for i in idx:
         r = test.loc[i]
@@ -268,6 +283,7 @@ def compute() -> dict:
         "train_years": f"{train_years[0]}-{train_years[-1]}",
         "validation_year": saved["chosen_on_validation"],
         "flag_share": FLAG_SHARE, "seed": SEED, "chosen": chosen,
+        "sampling": {"method": "stratified", "n_each": N_EACH, "seed": SEED},
         "validation": {k: v["pr_auc"] for k, v in saved["validation"].items()},
         "accidents_per_year": saved["accidents_per_year"],
         "all_injury_rule": {"pr_auc": all_injury["test_2024"][RULE]["pr_auc"],
@@ -456,9 +472,13 @@ def render(rep: dict, texts: dict | None = None) -> str:
     # 4. the 30 rows next to the whole test, numbers only (the explanation is the team's text)
     hits_in_sample = s["flagged"] - s["false_alarms"]
     n_rows = len(rep["rows"])
+    strat = rep.get("sampling")                     # None: a report.json from before 15+15
+    in_sample = f"{s['with_accident']} ({s['with_accident'] / n_rows:.1%})"
+    if strat:
+        in_sample += f"<br><span class='note'>לפי התכנון: {strat['n_each']} מכל סוג</span>"
     compare = [
         ("תאים", _i(n_rows), _i(n)),
-        ("תאים עם תאונה", f"{s['with_accident']} ({s['with_accident'] / n_rows:.1%})", f"{_i(pos)} ({rand:.1%})"),
+        ("תאים עם תאונה", in_sample, f"{_i(pos)} ({rand:.1%})"),
         ("תאונות בפועל", _i(s["accidents"]), _i(w["accidents"])),
         ("תאונות שהמודל חזה", f"{s['model_sum']:.2f}", f"{w['model_sum']:,.0f}"),
         ("תאונות שהכלל חזה", f"{s['rule_sum']:.2f}", f"{w['rule_sum']:,.0f}"),
@@ -471,6 +491,20 @@ def render(rep: dict, texts: dict | None = None) -> str:
     ]
     compare = "\n".join(f"<tr><td>{a}</td><td class='c num'>{b}</td><td class='c num'>{c}</td></tr>"
                         for a, b, c in compare)
+    if strat:
+        k_each = strat["n_each"]
+        sample_note = (
+            f"רק ב-{_num(f'{rand:.1%}')} מהתאים של {year} הייתה תאונה, ולכן מגרילים {_num(k_each)} מכל סוג: "
+            f"{_num(k_each)} תאים עם תאונה ו-{_num(k_each)} תאים בלי, מתוך כל {_num(_i(n))} התאים, בלי לבחור ידנית "
+            f"(<code>sample_rows(test, {k_each}, seed={strat['seed']})</code>). "
+            "השינוי מדגימה רגילה נעשה בעקבות גרסה 3 של ההנחיות (16/12), ולא בגלל התוצאה של ההגרלה הקודמת. "
+            "ההגרלה נעשית פעם אחת עם seed קבוע, ולא חוזרים עליה אחרי שרואים את התוצאה.")
+        compare_note = (f"<p class=\"note\">ב-30 השורות חצי מהתאים הם עם תאונה לפי התכנון, לעומת {_num(f'{rand:.1%}')} "
+                        "בכל ה-test. לכן הספירות בעמודה של 30 השורות לא מייצגות את השיעורים בכל ה-test.</p>")
+    else:
+        sample_note = (f"השורות נבחרו באקראי מכל {_num(_i(n))} התאים של {year} "
+                       f"(<code>test.sample(30, random_state={rep['seed']})</code>), בלי לבחור ידנית.")
+        compare_note = ""
 
     return f"""<!DOCTYPE html>
 <html lang="he" dir="rtl">
@@ -500,8 +534,9 @@ def render(rep: dict, texts: dict | None = None) -> str:
 <tbody>
 {table}
 </tbody></table></div>
-<p class="note">PR-AUC של ניחוש אקראי = שיעור התאים עם תאונה, {_num(f'{rand:.3f}')}. השורה "בלי מודל" מקבלת בדיוק את המספר הזה.
-"הכלל שלנו" הוא ה-baseline מ-<a href="https://github.com/Ariel-Vibe-Algorithm/RoadRisk/blob/main/baseline.md">baseline.md</a>: מספר התאונות בקטע בשנים הקודמות, כפול פרופיל השעות והימים של כל הרשת. אין בו אימון.
+<p class="note">PR-AUC של ניחוש אקראי = שיעור התאים עם תאונה, {_num(f'{rand:.3f}')}. השורה "Baseline" מקבלת בדיוק את המספר הזה.
+<b>Baseline</b> = בלי מודל: "אין תאונה" בכל תא. <b>"הכלל שלנו"</b> = מספר התאונות בקטע בשנים הקודמות, כפול פרופיל השעות והימים של כל הרשת. אין בו אימון.
+ב-<a href="https://github.com/Ariel-Vibe-Algorithm/RoadRisk/blob/main/baseline.md">baseline.md</a> הכלל הזה נקרא baseline; בעמוד הזה ה-baseline הוא "אין תאונה", והכלל הוא שורה נפרדת.
 בכל השורות, הפיצ'רים של {year} מחושבים רק משנים קודמות.</p>
 <div class="box">
 <b>למה המספרים נמוכים מאלה של baseline.md:</b> ב-baseline.md הכלל נמדד על <b>כל</b> התאונות עם נפגעים: PR-AUC {_num(f"{ai['pr_auc']:.3f}")},
@@ -532,7 +567,7 @@ PR-AUC תלוי בכמה האירוע נדיר, ותא עם תאונה קשה נ
 </div>
 
 <h2>3. 30 שורות אקראיות מה-test: מה היה, ומה המודל אמר</h2>
-<p class="note">השורות נבחרו באקראי מכל {_num(_i(n))} התאים של {year} (<code>test.sample(30, random_state={rep['seed']})</code>), בלי לבחור ידנית.
+<p class="note">{sample_note}
 "צפוי" = מספר התאונות הקשות והקטלניות הצפוי בתא בכל השנה. "מסומן" = התא בין {_num(f"{rep['flag_share']:.0%}")} התאים המסוכנים ביותר לפי המודל.</p>
 <div class="wrap"><table class="rows">
 <thead><tr><th class="c">#</th><th>קטע</th><th>יום</th><th>שעות</th><th class="c">ימים בשנה</th><th class="c">תאונות בפועל</th>
@@ -553,6 +588,7 @@ PR-AUC תלוי בכמה האירוע נדיר, ותא עם תאונה קשה נ
 {compare}
 </tbody></table></div>
 <p class="note">"מסומן" = התא בין {_num(f"{rep['flag_share']:.0%}")} התאים המסוכנים ביותר לפי המודל, כמו בטבלה של סעיף 1.</p>
+{compare_note}
 </div>
 
 <h2>הגבלות</h2>
