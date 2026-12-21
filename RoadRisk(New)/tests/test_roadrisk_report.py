@@ -190,8 +190,9 @@ def test_page_shows_the_team_texts_and_the_picked_row():
     page = render(rep, texts)
     assert "בחרנו ב-<b>Random forest</b>" in page and "ההסבר של טל" in page
     assert 'class="todo"' not in page
-    assert page.count('<tr class="picked">') == 1 and "השורה שבחרנו" in page
-    assert "שורה 6 בטבלה" in page and "המודל לא סימן את התא" in page
+    assert page.count('<tr class="picked" id="picked-row">') == 1 and "השורה שבחרנו" in page
+    assert 'href="#picked-row">שורה 6 בטבלה' in page                  # part 4 links back to the row
+    assert "שורה 6 בטבלה</a>" in page and "המודל לא סימן את התא" in page
     assert text_warnings(rep, texts) == []
 
 
@@ -202,3 +203,19 @@ def test_text_warnings():
     assert "no line" in text_warnings(rep, {**full, "error_row": "בלי מספר"})[0]
     assert "not in the table" in text_warnings(rep, {**full, "error_row": "שורה: 31"})[0]
     assert "was right" in text_warnings(rep, {**full, "error_row": "שורה: 4"})[0]    # row 4 is a hit
+
+
+def test_page_design_answer_glossary_and_legend():
+    page = render(_report())
+    answer = page.split('<p class="answer">')[1].split("</p>")[0]   # the answer sentence, computed
+    assert "<b>Random forest</b>" in answer and "טוב מהכלל" in answer and "%" in answer
+    assert answer.count('<span class="num">') >= 5                  # every number comes from the report
+    for key in ["cell", "test", "pr-auc", "times", "roc-auc", "errors", "deviance", "bias", "ci", "seed"]:
+        assert f'id="g-{key}"' in page                              # one line per term
+    for key in ["pr-auc", "times", "roc-auc", "errors", "deviance", "bias", "ci"]:
+        assert f'href="#g-{key}"' in page                           # the terms link to their line
+    legend = page.split('<div class="legend">')[1].split("</div>")[0]
+    for word in ["פגיעה", "החמצה", "אזעקת שווא", "שקט, ובצדק"]:
+        assert word in legend
+    assert "<span class='v " in page                                # the 30 rows use the legend's chips
+    assert '@media (max-width:700px)' in page and "גוללים אותה הצידה" in page

@@ -21,14 +21,50 @@ tr.chosen td{background:var(--soft);font-weight:600}.wrap{overflow-x:auto}
 ul{padding-right:20px}h3{font-size:1.1rem;margin:24px 0 6px}
 .todo{background:#fff8e6;border:2px dashed #d97706;border-radius:8px;padding:12px 16px;margin:12px 0;color:#7c2d12}
 .team p{margin:8px 0}.facts{background:#f7f9fb}.facts-title{margin:0 0 6px;font-weight:600}
-table.facts-table{width:auto;min-width:50%}tr.picked td{background:#fff3cd}
+table.facts-table{width:auto;min-width:50%}
+.answer{background:#fff;border:1px solid var(--line);border-right:5px solid var(--red);border-radius:8px;padding:14px 18px;margin:16px 0;font-size:1.08rem}
+.answer b:first-child{display:block;font-size:.85rem;color:var(--muted);font-weight:600;margin-bottom:2px}
+details.glossary{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 18px;margin:12px 0}
+details.glossary summary{cursor:pointer;font-weight:600}
+dl.terms{margin:8px 0 4px;display:grid;grid-template-columns:max-content 1fr;gap:6px 16px}
+dl.terms dt{font-weight:600}dl.terms dd{margin:0;color:var(--ink)}
+dl.terms dt:target,dl.terms dt:target+dd{background:#fff3cd}
+a.term{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+.v{display:inline-block;padding:1px 9px;border-radius:10px;font-size:.88rem;white-space:nowrap}
+.v.hit{background:#e3f4ec;color:var(--ok)}.v.fa{background:#fdf0e1;color:#b45309;font-weight:600}
+.v.miss{background:#fde4e7;color:var(--red)}.v.quiet{background:#eef1f4;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0;font-size:.9rem}
+.legend span.v{margin-left:6px}
+tr.picked td{background:#fff3cd;font-weight:600}tr.picked td:first-child{box-shadow:inset -4px 0 0 #d97706}
+tr.picked .pill{background:#d97706}
+.scroll-hint{display:none;color:var(--muted);font-size:.85rem;margin:4px 0}
+@media (max-width:700px){
+main{padding:20px 12px 48px}h1{font-size:1.5rem}h2{font-size:1.15rem}
+table{font-size:.85rem}th,td{padding:6px 7px}
+.scroll-hint{display:block}
+dl.terms{grid-template-columns:1fr;gap:2px}dl.terms dd{margin-bottom:8px}
+.answer{font-size:1rem}
+}
 </style>
 </head>
 <body><main>
 <h1>RoadRisk IL: הגשת M3</h1>
 <p class="sub">כמה <b>תאונות דרכים קשות וקטלניות</b> צפויות בקטע כביש בין-עירוני של 2 ק"מ, בבלוק של 3 שעות ובסוג יום (א'–ה', שישי, שבת).
 נתוני ANYWAY (הרוגים ופצועים קשה), <span class="num">2015–2024</span>. אימון על <span class="num">2016–2023</span>, <b>מבחן על 2024</b>:
-<span class="num">74,880</span> תאים, וב-<span class="num">1,095</span> מהם (<span class="num">1.5%</span>) הייתה לפחות תאונה קשה או קטלנית אחת.</p>
+<span class="num">74,880</span> <a class="term" href="#g-cell">תאים</a>, וב-<span class="num">1,095</span> מהם (<span class="num">1.5%</span>) הייתה לפחות תאונה קשה או קטלנית אחת.</p>
+<p class="answer"><b>התשובה בקצרה</b>בחרנו ב-<b>Random forest</b>. על 2024 הוא טוב מהכלל ב-<span class="num">7%</span>: <span class="num">PR-AUC 0.098</span> מול <span class="num">0.092</span> של הכלל, כלומר פי <span class="num">6.7</span> מניחוש אקראי מול פי <span class="num">6.3</span>, והיתרון לא מקרי: רווח הסמך של ההפרש כולו מעל אפס.</p>
+<details class="glossary" open><summary>מילון מונחים: הסבר בשורה אחת לכל מונח בעמוד</summary><dl class="terms">
+<dt id="g-cell">תא</dt><dd>קטע כביש של 2 ק&quot;מ, בבלוק של 3 שעות ובסוג יום (א&#x27;–ה&#x27;, שישי, שבת), בשנה אחת. על כל תא המודל אומר כמה תאונות צפויות בו.</dd>
+<dt id="g-test">test (מבחן)</dt><dd>שנת 2024. המודלים לא ראו אותה באימון ולא בבחירה, ולכן היא מראה איך הם יעבדו על שנה חדשה.</dd>
+<dt id="g-pr-auc">PR-AUC</dt><dd>המדד הראשי: כמה טוב המודל מדרג את התאים שבהם הייתה תאונה מעל התאים שבלעדיה, כשתאונה היא אירוע נדיר. בין 0 ל-1, גבוה = טוב.</dd>
+<dt id="g-times">פי כמה מניחוש אקראי</dt><dd>ה-PR-AUC של השורה חלקי ה-PR-AUC של ניחוש אקראי. ×1 = לא טוב מניחוש, ×6 = טוב פי 6. כך אפשר להשוות בין אירועים נדירים יותר ופחות.</dd>
+<dt id="g-roc-auc">ROC-AUC</dt><dd>הסיכוי שתא אקראי עם תאונה יקבל ציון גבוה יותר מתא אקראי בלי תאונה. 0.5 = ניחוש, 1 = מושלם.</dd>
+<dt id="g-errors">פגיעה, החמצה, אזעקת שווא</dt><dd>כל שורה מסמנת את 5% התאים המסוכנים ביותר. פגיעה = מסומן והייתה תאונה. החמצה = לא מסומן והייתה תאונה. אזעקת שווא = מסומן ולא הייתה.</dd>
+<dt id="g-deviance">Poisson deviance</dt><dd>כמה רחוק מספר התאונות שהמודל חזה בכל תא מהמספר שהיה בפועל. נמוך = טוב.</dd>
+<dt id="g-bias">סה&quot;כ חזוי מול בפועל</dt><dd>כמה תאונות חזו בסך הכול, ביחס למה שקרה. מינוס 8% = חזה 8% פחות מדי.</dd>
+<dt id="g-ci">רווח סמך 95% (bootstrap)</dt><dd>מגרילים שוב ושוב קטעי כביש מה-test ומחשבים את ההפרש מחדש. הטווח הוא היכן שההפרש נמצא ב-95% מההגרלות. אם כולו מעל אפס, היתרון לא מקרי.</dd>
+<dt id="g-seed">seed</dt><dd>מספר קבוע שקובע את ההגרלה, כך שכל הרצה מגרילה בדיוק את אותן שורות.</dd>
+</dl></details>
 
 <h2>1. שלושה מודלים מול ה-baseline והכלל, על ה-test (2024)</h2>
 <div class="box">
@@ -36,11 +72,12 @@ table.facts-table{width:auto;min-width:50%}tr.picked td{background:#fff3cd}
 (<span class="num">3,744</span> תאים). <b>אזעקת שווא</b> = תא מסומן שלא הייתה בו תאונה. <b>החמצה</b> = תא לא מסומן שהייתה בו תאונה.
 שיעור הסימון נקבע מראש, זהה לכולם, ולא כוונן על 2024. ככה ההשוואה הוגנת: כולם מקבלים אותו מספר סימונים.
 </div>
+<p class="scroll-hint">הטבלה רחבה: גוללים אותה הצידה.</p>
 <div class="wrap"><table>
-<thead><tr><th>מה מנבא</th><th class="c">PR-AUC<br><span class="note">ראשי, גבוה = טוב</span></th>
-<th class="c">פי כמה<br>מניחוש אקראי</th><th class="c">ROC-AUC</th>
-<th class="c">אזעקות שווא</th><th class="c">החמצות</th><th class="c">פגיעות</th>
-<th class="c">Poisson deviance<br><span class="note">נמוך = טוב</span></th><th class="c">סה"כ חזוי מול בפועל</th></tr></thead>
+<thead><tr><th>מה מנבא</th><th class="c"><a class="term" href="#g-pr-auc">PR-AUC</a><br><span class="note">ראשי, גבוה = טוב</span></th>
+<th class="c"><a class="term" href="#g-times">פי כמה<br>מניחוש אקראי</a></th><th class="c"><a class="term" href="#g-roc-auc">ROC-AUC</a></th>
+<th class="c"><a class="term" href="#g-errors">אזעקות שווא</a></th><th class="c"><a class="term" href="#g-errors">החמצות</a></th><th class="c"><a class="term" href="#g-errors">פגיעות</a></th>
+<th class="c"><a class="term" href="#g-deviance">Poisson deviance</a><br><span class="note">נמוך = טוב</span></th><th class="c"><a class="term" href="#g-bias">סה"כ חזוי מול בפועל</a></th></tr></thead>
 <tbody>
 <tr><td>Baseline: &quot;אין תאונה&quot; בכל תא</td><td class='c num'>0.015</td><td class='c num'>1.0×</td><td class='c num'>0.500</td><td class='c num'>0</td><td class='c num'>1,095</td><td class='c num'>0</td><td class='c num'>—</td><td class='c num'>—</td></tr>
 <tr><td>הכלל שלנו: קצב הקטע × פרופיל שעות וימים</td><td class='c num'>0.092</td><td class='c num'>6.3×</td><td class='c num'>0.767</td><td class='c num'>3,392</td><td class='c num'>743</td><td class='c num'>352</td><td class='c num'>0.142</td><td class='c num'>-26%</td></tr>
@@ -68,7 +105,7 @@ PR-AUC תלוי בכמה האירוע נדיר, ותא עם תאונה קשה נ
 <li><b>הבחירה נעשתה על 2023:</b> אימון על <span class="num">2016–2022</span>, בדיקה על 2023. PR-AUC על 2023:
 <span class="num">Random forest: 0.0839</span>; <span class="num">Gradient boosting (Poisson): 0.0829</span>; <span class="num">Poisson GLM: 0.0821</span>; הכלל <span class="num">0.0805</span>. את 2024 הרצנו רק אחרי הבחירה.</li>
 <li><b>על 2024 (המבחן) המודל מקבל PR-AUC גבוה מהכלל:</b> PR-AUC <span class="num">0.098</span> מול <span class="num">0.092</span>.
-ההפרש הוא <span class="num">+0.0063</span>, ורווח סמך של 95% (bootstrap לפי קטעים שלמים) הוא
+ההפרש הוא <span class="num">+0.0063</span>, ו<a class="term" href="#g-ci">רווח סמך של 95%</a> (bootstrap לפי קטעים שלמים) הוא
 <span class="num">+0.0023</span> עד <span class="num">+0.0100</span>, כולו מעל אפס.
 בתאים שסומנו: <span class="num">352</span> תאים עם תאונה, מול <span class="num">352</span> של הכלל.</li>
 <li><b>כמה תאונות:</b> Poisson deviance <span class="num">0.107</span> מול <span class="num">0.142</span> של הכלל (נמוך = טוב).
@@ -83,40 +120,42 @@ PR-AUC תלוי בכמה האירוע נדיר, ותא עם תאונה קשה נ
 <h2>3. 30 שורות אקראיות מה-test: מה היה, ומה המודל אמר</h2>
 <p class="note">רק ב-<span class="num">1.5%</span> מהתאים של 2024 הייתה תאונה, ולכן מגרילים <span class="num">15</span> מכל סוג: <span class="num">15</span> תאים עם תאונה ו-<span class="num">15</span> תאים בלי, מתוך כל <span class="num">74,880</span> התאים, בלי לבחור ידנית (<code>sample_rows(test, 15, seed=0)</code>). השינוי מדגימה רגילה נעשה בעקבות גרסה 3 של ההנחיות (16/12), ולא בגלל התוצאה של ההגרלה הקודמת. ההגרלה נעשית פעם אחת עם seed קבוע, ולא חוזרים עליה אחרי שרואים את התוצאה.
 "צפוי" = מספר התאונות הקשות והקטלניות הצפוי בתא בכל השנה. "מסומן" = התא בין <span class="num">5%</span> התאים המסוכנים ביותר לפי המודל.</p>
+<div class="legend"><b>מקרא:</b><span><span class="v hit">פגיעה</span>המודל סימן, והייתה תאונה</span><span><span class="v miss">החמצה</span>המודל לא סימן, והייתה תאונה</span><span><span class="v fa">אזעקת שווא</span>המודל סימן, ולא הייתה תאונה</span><span><span class="v quiet">שקט, ובצדק</span>לא סומן, ולא הייתה</span><span><span class="v" style="background:#fff3cd;color:#7c2d12">רקע צהוב</span>השורה שבחרנו להסביר (סעיף 4)</span></div>
+<p class="scroll-hint">הטבלה רחבה: גוללים אותה הצידה.</p>
 <div class="wrap"><table class="rows">
 <thead><tr><th class="c">#</th><th>קטע</th><th>יום</th><th>שעות</th><th class="c">ימים בשנה</th><th class="c">תאונות בפועל</th>
 <th class="c">צפוי, הכלל</th><th class="c">צפוי, המודל</th><th class="c">סיכוי לתאונה אחת לפחות</th><th class="c">מסומן?</th><th>תוצאה</th></tr></thead>
 <tbody>
-<tr><td class='c num'>1</td><td>כביש 375, ק"מ <span class='num'>2–4</span></td><td>א'–ה'</td><td class='num'>12:00–15:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.013</td><td class='c num'>0.031</td><td class='c num'>3.1%</td><td class='c'>לא</td><td><span class='miss'>החמצה</span></td></tr>
-<tr><td class='c num'>2</td><td>כביש 85, ק"מ <span class='num'>40–42</span></td><td>א'–ה'</td><td class='num'>06:00–09:00</td><td class='c num'>262</td><td class='c num'><b>0</b></td><td class='c num'>0.011</td><td class='c num'>0.032</td><td class='c num'>3.2%</td><td class='c'>לא</td><td>שקט, ובצדק</td></tr>
-<tr><td class='c num'>3</td><td>כביש 6, ק"מ <span class='num'>218–220</span></td><td>שבת</td><td class='num'>21:00–24:00</td><td class='c num'>52</td><td class='c num'><b>1</b></td><td class='c num'>0.006</td><td class='c num'>0.006</td><td class='c num'>0.6%</td><td class='c'>לא</td><td><span class='miss'>החמצה</span></td></tr>
-<tr><td class='c num'>4</td><td>כביש 784, ק"מ <span class='num'>0–2</span></td><td>א'–ה'</td><td class='num'>09:00–12:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.069</td><td class='c num'>0.047</td><td class='c num'>4.6%</td><td class='c'>לא</td><td><span class='miss'>החמצה</span></td></tr>
-<tr><td class='c num'>5</td><td>כביש 90, ק"מ <span class='num'>50–52</span></td><td>שבת</td><td class='num'>00:00–03:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.000</td><td class='c num'>0.001</td><td class='c num'>0.1%</td><td class='c'>לא</td><td>שקט, ובצדק</td></tr>
-<tr><td class='c num'>6</td><td>כביש 40, ק"מ <span class='num'>192–194</span></td><td>שבת</td><td class='num'>06:00–09:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.000</td><td class='c num'>0.003</td><td class='c num'>0.3%</td><td class='c'>לא</td><td>שקט, ובצדק</td></tr>
-<tr><td class='c num'>7</td><td>כביש 85, ק"מ <span class='num'>36–38</span></td><td>א'–ה'</td><td class='num'>06:00–09:00</td><td class='c num'>262</td><td class='c num'><b>0</b></td><td class='c num'>0.063</td><td class='c num'>0.053</td><td class='c num'>5.1%</td><td class='c'>לא</td><td>שקט, ובצדק</td></tr>
-<tr><td class='c num'>8</td><td>כביש 471, ק"מ <span class='num'>4–6</span></td><td>א'–ה'</td><td class='num'>12:00–15:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.156</td><td class='c num'>0.161</td><td class='c num'>14.8%</td><td class='c'>כן</td><td><span class='hit'>פגיעה</span></td></tr>
-<tr><td class='c num'>9</td><td>כביש 22, ק"מ <span class='num'>6–8</span></td><td>שבת</td><td class='num'>00:00–03:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.004</td><td class='c num'>0.009</td><td class='c num'>0.9%</td><td class='c'>לא</td><td>שקט, ובצדק</td></tr>
-<tr><td class='c num'>10</td><td>כביש 60, ק"מ <span class='num'>92–94</span></td><td>שבת</td><td class='num'>03:00–06:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.001</td><td class='c num'>0.001</td><td class='c num'>0.1%</td><td class='c'>לא</td><td>שקט, ובצדק</td></tr>
-<tr><td class='c num'>11</td><td>כביש 1, ק"מ <span class='num'>48–50</span></td><td>א'–ה'</td><td class='num'>00:00–03:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.044</td><td class='c num'>0.060</td><td class='c num'>5.8%</td><td class='c'>כן</td><td><span class='hit'>פגיעה</span></td></tr>
-<tr><td class='c num'>12</td><td>כביש 3415, ק"מ <span class='num'>6–8</span></td><td>שישי</td><td class='num'>21:00–24:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.000</td><td class='c num'>0.002</td><td class='c num'>0.2%</td><td class='c'>לא</td><td>שקט, ובצדק</td></tr>
-<tr><td class='c num'>13</td><td>כביש 20, ק"מ <span class='num'>18–20</span></td><td>א'–ה'</td><td class='num'>21:00–24:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.261</td><td class='c num'>0.315</td><td class='c num'>27.0%</td><td class='c'>כן</td><td><span class='hit'>פגיעה</span></td></tr>
-<tr><td class='c num'>14</td><td>כביש 98, ק"מ <span class='num'>28–30</span></td><td>שישי</td><td class='num'>12:00–15:00</td><td class='c num'>52</td><td class='c num'><b>1</b></td><td class='c num'>0.000</td><td class='c num'>0.002</td><td class='c num'>0.2%</td><td class='c'>לא</td><td><span class='miss'>החמצה</span></td></tr>
-<tr><td class='c num'>15</td><td>כביש 444, ק"מ <span class='num'>34–36</span></td><td>שישי</td><td class='num'>21:00–24:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.014</td><td class='c num'>0.013</td><td class='c num'>1.3%</td><td class='c'>לא</td><td>שקט, ובצדק</td></tr>
-<tr><td class='c num'>16</td><td>כביש 90, ק"מ <span class='num'>394–396</span></td><td>שבת</td><td class='num'>00:00–03:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.001</td><td class='c num'>0.001</td><td class='c num'>0.1%</td><td class='c'>לא</td><td>שקט, ובצדק</td></tr>
-<tr><td class='c num'>17</td><td>כביש 334, ק"מ <span class='num'>24–26</span></td><td>א'–ה'</td><td class='num'>06:00–09:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.021</td><td class='c num'>0.021</td><td class='c num'>2.1%</td><td class='c'>לא</td><td><span class='miss'>החמצה</span></td></tr>
-<tr><td class='c num'>18</td><td>כביש 3612, ק"מ <span class='num'>0–2</span></td><td>שישי</td><td class='num'>09:00–12:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.000</td><td class='c num'>0.002</td><td class='c num'>0.2%</td><td class='c'>לא</td><td>שקט, ובצדק</td></tr>
-<tr><td class='c num'>19</td><td>כביש 4, ק"מ <span class='num'>160–162</span></td><td>א'–ה'</td><td class='num'>12:00–15:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.065</td><td class='c num'>0.091</td><td class='c num'>8.7%</td><td class='c'>כן</td><td><span class='hit'>פגיעה</span></td></tr>
-<tr><td class='c num'>20</td><td>כביש 44, ק"מ <span class='num'>34–36</span></td><td>א'–ה'</td><td class='num'>06:00–09:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.370</td><td class='c num'>0.271</td><td class='c num'>23.7%</td><td class='c'>כן</td><td><span class='hit'>פגיעה</span></td></tr>
-<tr><td class='c num'>21</td><td>כביש 9779, ק"מ <span class='num'>4–6</span></td><td>שישי</td><td class='num'>18:00–21:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.002</td><td class='c num'>0.002</td><td class='c num'>0.2%</td><td class='c'>לא</td><td>שקט, ובצדק</td></tr>
-<tr><td class='c num'>22</td><td>כביש 38, ק"מ <span class='num'>16–18</span></td><td>שבת</td><td class='num'>21:00–24:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.002</td><td class='c num'>0.005</td><td class='c num'>0.5%</td><td class='c'>לא</td><td>שקט, ובצדק</td></tr>
-<tr><td class='c num'>23</td><td>כביש 25, ק"מ <span class='num'>150–152</span></td><td>שבת</td><td class='num'>18:00–21:00</td><td class='c num'>52</td><td class='c num'><b>1</b></td><td class='c num'>0.011</td><td class='c num'>0.010</td><td class='c num'>1.0%</td><td class='c'>לא</td><td><span class='miss'>החמצה</span></td></tr>
-<tr><td class='c num'>24</td><td>כביש 25, ק"מ <span class='num'>162–164</span></td><td>שישי</td><td class='num'>15:00–18:00</td><td class='c num'>52</td><td class='c num'><b>1</b></td><td class='c num'>0.029</td><td class='c num'>0.030</td><td class='c num'>2.9%</td><td class='c'>לא</td><td><span class='miss'>החמצה</span></td></tr>
-<tr><td class='c num'>25</td><td>כביש 40, ק"מ <span class='num'>18–20</span></td><td>א'–ה'</td><td class='num'>15:00–18:00</td><td class='c num'>262</td><td class='c num'><b>0</b></td><td class='c num'>0.000</td><td class='c num'>0.015</td><td class='c num'>1.5%</td><td class='c'>לא</td><td>שקט, ובצדק</td></tr>
-<tr><td class='c num'>26</td><td>כביש 2411, ק"מ <span class='num'>0–2</span></td><td>שישי</td><td class='num'>12:00–15:00</td><td class='c num'>52</td><td class='c num'><b>1</b></td><td class='c num'>0.000</td><td class='c num'>0.002</td><td class='c num'>0.2%</td><td class='c'>לא</td><td><span class='miss'>החמצה</span></td></tr>
-<tr><td class='c num'>27</td><td>כביש 423, ק"מ <span class='num'>6–8</span></td><td>א'–ה'</td><td class='num'>18:00–21:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.000</td><td class='c num'>0.017</td><td class='c num'>1.7%</td><td class='c'>לא</td><td><span class='miss'>החמצה</span></td></tr>
-<tr><td class='c num'>28</td><td>כביש 316, ק"מ <span class='num'>20–22</span></td><td>שבת</td><td class='num'>00:00–03:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.000</td><td class='c num'>0.001</td><td class='c num'>0.1%</td><td class='c'>לא</td><td>שקט, ובצדק</td></tr>
-<tr><td class='c num'>29</td><td>כביש 1, ק"מ <span class='num'>76–78</span></td><td>שישי</td><td class='num'>06:00–09:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.011</td><td class='c num'>0.012</td><td class='c num'>1.2%</td><td class='c'>לא</td><td>שקט, ובצדק</td></tr>
-<tr><td class='c num'>30</td><td>כביש 44, ק"מ <span class='num'>36–38</span></td><td>א'–ה'</td><td class='num'>00:00–03:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.083</td><td class='c num'>0.130</td><td class='c num'>12.2%</td><td class='c'>כן</td><td><span class='hit'>פגיעה</span></td></tr>
+<tr><td class='c num'>1</td><td>כביש 375, ק"מ <span class='num'>2–4</span></td><td>א'–ה'</td><td class='num'>12:00–15:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.013</td><td class='c num'>0.031</td><td class='c num'>3.1%</td><td class='c'>לא</td><td><span class='v miss'>החמצה</span></td></tr>
+<tr><td class='c num'>2</td><td>כביש 85, ק"מ <span class='num'>40–42</span></td><td>א'–ה'</td><td class='num'>06:00–09:00</td><td class='c num'>262</td><td class='c num'><b>0</b></td><td class='c num'>0.011</td><td class='c num'>0.032</td><td class='c num'>3.2%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
+<tr><td class='c num'>3</td><td>כביש 6, ק"מ <span class='num'>218–220</span></td><td>שבת</td><td class='num'>21:00–24:00</td><td class='c num'>52</td><td class='c num'><b>1</b></td><td class='c num'>0.006</td><td class='c num'>0.006</td><td class='c num'>0.6%</td><td class='c'>לא</td><td><span class='v miss'>החמצה</span></td></tr>
+<tr><td class='c num'>4</td><td>כביש 784, ק"מ <span class='num'>0–2</span></td><td>א'–ה'</td><td class='num'>09:00–12:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.069</td><td class='c num'>0.047</td><td class='c num'>4.6%</td><td class='c'>לא</td><td><span class='v miss'>החמצה</span></td></tr>
+<tr><td class='c num'>5</td><td>כביש 90, ק"מ <span class='num'>50–52</span></td><td>שבת</td><td class='num'>00:00–03:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.000</td><td class='c num'>0.001</td><td class='c num'>0.1%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
+<tr><td class='c num'>6</td><td>כביש 40, ק"מ <span class='num'>192–194</span></td><td>שבת</td><td class='num'>06:00–09:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.000</td><td class='c num'>0.003</td><td class='c num'>0.3%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
+<tr><td class='c num'>7</td><td>כביש 85, ק"מ <span class='num'>36–38</span></td><td>א'–ה'</td><td class='num'>06:00–09:00</td><td class='c num'>262</td><td class='c num'><b>0</b></td><td class='c num'>0.063</td><td class='c num'>0.053</td><td class='c num'>5.1%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
+<tr><td class='c num'>8</td><td>כביש 471, ק"מ <span class='num'>4–6</span></td><td>א'–ה'</td><td class='num'>12:00–15:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.156</td><td class='c num'>0.161</td><td class='c num'>14.8%</td><td class='c'>כן</td><td><span class='v hit'>פגיעה</span></td></tr>
+<tr><td class='c num'>9</td><td>כביש 22, ק"מ <span class='num'>6–8</span></td><td>שבת</td><td class='num'>00:00–03:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.004</td><td class='c num'>0.009</td><td class='c num'>0.9%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
+<tr><td class='c num'>10</td><td>כביש 60, ק"מ <span class='num'>92–94</span></td><td>שבת</td><td class='num'>03:00–06:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.001</td><td class='c num'>0.001</td><td class='c num'>0.1%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
+<tr><td class='c num'>11</td><td>כביש 1, ק"מ <span class='num'>48–50</span></td><td>א'–ה'</td><td class='num'>00:00–03:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.044</td><td class='c num'>0.060</td><td class='c num'>5.8%</td><td class='c'>כן</td><td><span class='v hit'>פגיעה</span></td></tr>
+<tr><td class='c num'>12</td><td>כביש 3415, ק"מ <span class='num'>6–8</span></td><td>שישי</td><td class='num'>21:00–24:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.000</td><td class='c num'>0.002</td><td class='c num'>0.2%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
+<tr><td class='c num'>13</td><td>כביש 20, ק"מ <span class='num'>18–20</span></td><td>א'–ה'</td><td class='num'>21:00–24:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.261</td><td class='c num'>0.315</td><td class='c num'>27.0%</td><td class='c'>כן</td><td><span class='v hit'>פגיעה</span></td></tr>
+<tr><td class='c num'>14</td><td>כביש 98, ק"מ <span class='num'>28–30</span></td><td>שישי</td><td class='num'>12:00–15:00</td><td class='c num'>52</td><td class='c num'><b>1</b></td><td class='c num'>0.000</td><td class='c num'>0.002</td><td class='c num'>0.2%</td><td class='c'>לא</td><td><span class='v miss'>החמצה</span></td></tr>
+<tr><td class='c num'>15</td><td>כביש 444, ק"מ <span class='num'>34–36</span></td><td>שישי</td><td class='num'>21:00–24:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.014</td><td class='c num'>0.013</td><td class='c num'>1.3%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
+<tr><td class='c num'>16</td><td>כביש 90, ק"מ <span class='num'>394–396</span></td><td>שבת</td><td class='num'>00:00–03:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.001</td><td class='c num'>0.001</td><td class='c num'>0.1%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
+<tr><td class='c num'>17</td><td>כביש 334, ק"מ <span class='num'>24–26</span></td><td>א'–ה'</td><td class='num'>06:00–09:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.021</td><td class='c num'>0.021</td><td class='c num'>2.1%</td><td class='c'>לא</td><td><span class='v miss'>החמצה</span></td></tr>
+<tr><td class='c num'>18</td><td>כביש 3612, ק"מ <span class='num'>0–2</span></td><td>שישי</td><td class='num'>09:00–12:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.000</td><td class='c num'>0.002</td><td class='c num'>0.2%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
+<tr><td class='c num'>19</td><td>כביש 4, ק"מ <span class='num'>160–162</span></td><td>א'–ה'</td><td class='num'>12:00–15:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.065</td><td class='c num'>0.091</td><td class='c num'>8.7%</td><td class='c'>כן</td><td><span class='v hit'>פגיעה</span></td></tr>
+<tr><td class='c num'>20</td><td>כביש 44, ק"מ <span class='num'>34–36</span></td><td>א'–ה'</td><td class='num'>06:00–09:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.370</td><td class='c num'>0.271</td><td class='c num'>23.7%</td><td class='c'>כן</td><td><span class='v hit'>פגיעה</span></td></tr>
+<tr><td class='c num'>21</td><td>כביש 9779, ק"מ <span class='num'>4–6</span></td><td>שישי</td><td class='num'>18:00–21:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.002</td><td class='c num'>0.002</td><td class='c num'>0.2%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
+<tr><td class='c num'>22</td><td>כביש 38, ק"מ <span class='num'>16–18</span></td><td>שבת</td><td class='num'>21:00–24:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.002</td><td class='c num'>0.005</td><td class='c num'>0.5%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
+<tr><td class='c num'>23</td><td>כביש 25, ק"מ <span class='num'>150–152</span></td><td>שבת</td><td class='num'>18:00–21:00</td><td class='c num'>52</td><td class='c num'><b>1</b></td><td class='c num'>0.011</td><td class='c num'>0.010</td><td class='c num'>1.0%</td><td class='c'>לא</td><td><span class='v miss'>החמצה</span></td></tr>
+<tr><td class='c num'>24</td><td>כביש 25, ק"מ <span class='num'>162–164</span></td><td>שישי</td><td class='num'>15:00–18:00</td><td class='c num'>52</td><td class='c num'><b>1</b></td><td class='c num'>0.029</td><td class='c num'>0.030</td><td class='c num'>2.9%</td><td class='c'>לא</td><td><span class='v miss'>החמצה</span></td></tr>
+<tr><td class='c num'>25</td><td>כביש 40, ק"מ <span class='num'>18–20</span></td><td>א'–ה'</td><td class='num'>15:00–18:00</td><td class='c num'>262</td><td class='c num'><b>0</b></td><td class='c num'>0.000</td><td class='c num'>0.015</td><td class='c num'>1.5%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
+<tr><td class='c num'>26</td><td>כביש 2411, ק"מ <span class='num'>0–2</span></td><td>שישי</td><td class='num'>12:00–15:00</td><td class='c num'>52</td><td class='c num'><b>1</b></td><td class='c num'>0.000</td><td class='c num'>0.002</td><td class='c num'>0.2%</td><td class='c'>לא</td><td><span class='v miss'>החמצה</span></td></tr>
+<tr><td class='c num'>27</td><td>כביש 423, ק"מ <span class='num'>6–8</span></td><td>א'–ה'</td><td class='num'>18:00–21:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.000</td><td class='c num'>0.017</td><td class='c num'>1.7%</td><td class='c'>לא</td><td><span class='v miss'>החמצה</span></td></tr>
+<tr><td class='c num'>28</td><td>כביש 316, ק"מ <span class='num'>20–22</span></td><td>שבת</td><td class='num'>00:00–03:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.000</td><td class='c num'>0.001</td><td class='c num'>0.1%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
+<tr><td class='c num'>29</td><td>כביש 1, ק"מ <span class='num'>76–78</span></td><td>שישי</td><td class='num'>06:00–09:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.011</td><td class='c num'>0.012</td><td class='c num'>1.2%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
+<tr><td class='c num'>30</td><td>כביש 44, ק"מ <span class='num'>36–38</span></td><td>א'–ה'</td><td class='num'>00:00–03:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.083</td><td class='c num'>0.130</td><td class='c num'>12.2%</td><td class='c'>כן</td><td><span class='v hit'>פגיעה</span></td></tr>
 </tbody></table></div>
 
 <h2>4. ההסבר שלנו: 30 השורות מול המספר על כל ה-test</h2>

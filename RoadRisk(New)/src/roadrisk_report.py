@@ -333,7 +333,30 @@ tr.chosen td{background:var(--soft);font-weight:600}.wrap{overflow-x:auto}
 ul{padding-right:20px}h3{font-size:1.1rem;margin:24px 0 6px}
 .todo{background:#fff8e6;border:2px dashed #d97706;border-radius:8px;padding:12px 16px;margin:12px 0;color:#7c2d12}
 .team p{margin:8px 0}.facts{background:#f7f9fb}.facts-title{margin:0 0 6px;font-weight:600}
-table.facts-table{width:auto;min-width:50%}tr.picked td{background:#fff3cd}
+table.facts-table{width:auto;min-width:50%}
+.answer{background:#fff;border:1px solid var(--line);border-right:5px solid var(--red);border-radius:8px;padding:14px 18px;margin:16px 0;font-size:1.08rem}
+.answer b:first-child{display:block;font-size:.85rem;color:var(--muted);font-weight:600;margin-bottom:2px}
+details.glossary{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 18px;margin:12px 0}
+details.glossary summary{cursor:pointer;font-weight:600}
+dl.terms{margin:8px 0 4px;display:grid;grid-template-columns:max-content 1fr;gap:6px 16px}
+dl.terms dt{font-weight:600}dl.terms dd{margin:0;color:var(--ink)}
+dl.terms dt:target,dl.terms dt:target+dd{background:#fff3cd}
+a.term{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+.v{display:inline-block;padding:1px 9px;border-radius:10px;font-size:.88rem;white-space:nowrap}
+.v.hit{background:#e3f4ec;color:var(--ok)}.v.fa{background:#fdf0e1;color:#b45309;font-weight:600}
+.v.miss{background:#fde4e7;color:var(--red)}.v.quiet{background:#eef1f4;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0;font-size:.9rem}
+.legend span.v{margin-left:6px}
+tr.picked td{background:#fff3cd;font-weight:600}tr.picked td:first-child{box-shadow:inset -4px 0 0 #d97706}
+tr.picked .pill{background:#d97706}
+.scroll-hint{display:none;color:var(--muted);font-size:.85rem;margin:4px 0}
+@media (max-width:700px){
+main{padding:20px 12px 48px}h1{font-size:1.5rem}h2{font-size:1.15rem}
+table{font-size:.85rem}th,td{padding:6px 7px}
+.scroll-hint{display:block}
+dl.terms{grid-template-columns:1fr;gap:2px}dl.terms dd{margin-bottom:8px}
+.answer{font-size:1rem}
+}
 """
 
 # Facts only in the computed sentences below: the reasons and the interpretation are the team's.
@@ -380,6 +403,56 @@ def _rule_won(rep: dict) -> str:
     return f"<b>לא.</b> {who} מקבלים PR-AUC גבוה מהכלל על {year}. {where}."
 
 
+def _answer(rep: dict) -> str:
+    """One sentence at the top: which model was chosen, and by how much it beats the rule (computed)."""
+    t, chosen, year, g = rep["table"], rep["chosen"], rep["test_year"], rep["gain_vs_rule"]
+    rand = rep["whole"]["with_accident"] / rep["whole"]["n"]
+    ch, rule = t[chosen]["pr_auc"], t[RULE]["pr_auc"]
+    rel = ch / rule - 1
+    better = "טוב מהכלל" if rel > 0 else "לא טוב מהכלל"
+    sure = ("והיתרון לא מקרי: רווח הסמך של ההפרש כולו מעל אפס" if g["ci95"][0] > 0
+            else "אבל ההפרש בגדר רעש: רווח הסמך כולל אפס" if g["ci95"][1] > 0
+            else "והכלל טוב ממנו: רווח הסמך כולו מתחת לאפס")
+    return (f'<p class="answer"><b>התשובה בקצרה</b>בחרנו ב-<b>{html.escape(chosen)}</b>. '
+            f'על {year} הוא {better} ב-{_num(format(abs(rel), ".0%"))}: '
+            f'{_num("PR-AUC " + format(ch, ".3f"))} מול {_num(format(rule, ".3f"))} של הכלל, '
+            f'כלומר פי {_num(format(ch / rand, ".1f"))} מניחוש אקראי מול פי {_num(format(rule / rand, ".1f"))}, {sure}.</p>')
+
+
+def _glossary(rep: dict) -> str:
+    """One line per term a reader without machine learning would not know. Anchors: #g-<key>."""
+    year, flag = rep["test_year"], rep["flag_share"]
+    terms = [
+        ("cell", "תא", "קטע כביש של 2 ק\"מ, בבלוק של 3 שעות ובסוג יום (א'–ה', שישי, שבת), בשנה אחת. על כל תא המודל אומר כמה תאונות צפויות בו."),
+        ("test", "test (מבחן)", f"שנת {year}. המודלים לא ראו אותה באימון ולא בבחירה, ולכן היא מראה איך הם יעבדו על שנה חדשה."),
+        ("pr-auc", "PR-AUC", "המדד הראשי: כמה טוב המודל מדרג את התאים שבהם הייתה תאונה מעל התאים שבלעדיה, כשתאונה היא אירוע נדיר. בין 0 ל-1, גבוה = טוב."),
+        ("times", "פי כמה מניחוש אקראי", "ה-PR-AUC של השורה חלקי ה-PR-AUC של ניחוש אקראי. ×1 = לא טוב מניחוש, ×6 = טוב פי 6. כך אפשר להשוות בין אירועים נדירים יותר ופחות."),
+        ("roc-auc", "ROC-AUC", "הסיכוי שתא אקראי עם תאונה יקבל ציון גבוה יותר מתא אקראי בלי תאונה. 0.5 = ניחוש, 1 = מושלם."),
+        ("errors", "פגיעה, החמצה, אזעקת שווא", f"כל שורה מסמנת את {flag:.0%} התאים המסוכנים ביותר. פגיעה = מסומן והייתה תאונה. החמצה = לא מסומן והייתה תאונה. אזעקת שווא = מסומן ולא הייתה."),
+        ("deviance", "Poisson deviance", "כמה רחוק מספר התאונות שהמודל חזה בכל תא מהמספר שהיה בפועל. נמוך = טוב."),
+        ("bias", "סה\"כ חזוי מול בפועל", "כמה תאונות חזו בסך הכול, ביחס למה שקרה. מינוס 8% = חזה 8% פחות מדי."),
+        ("ci", "רווח סמך 95% (bootstrap)", "מגרילים שוב ושוב קטעי כביש מה-test ומחשבים את ההפרש מחדש. הטווח הוא היכן שההפרש נמצא ב-95% מההגרלות. אם כולו מעל אפס, היתרון לא מקרי."),
+        ("seed", "seed", "מספר קבוע שקובע את ההגרלה, כך שכל הרצה מגרילה בדיוק את אותן שורות."),
+    ]
+    items = "\n".join(f'<dt id="g-{k}">{html.escape(name)}</dt><dd>{html.escape(text)}</dd>' for k, name, text in terms)
+    return (f'<details class="glossary" open><summary>מילון מונחים: הסבר בשורה אחת לכל מונח בעמוד</summary>'
+            f'<dl class="terms">\n{items}\n</dl></details>')
+
+
+def _t(key: str, label: str) -> str:
+    """A term in the page, linked to its line in the glossary."""
+    return f'<a class="term" href="#g-{key}">{label}</a>'
+
+
+LEGEND = ('<div class="legend"><b>מקרא:</b>'
+          '<span><span class="v hit">פגיעה</span>המודל סימן, והייתה תאונה</span>'
+          '<span><span class="v miss">החמצה</span>המודל לא סימן, והייתה תאונה</span>'
+          '<span><span class="v fa">אזעקת שווא</span>המודל סימן, ולא הייתה תאונה</span>'
+          '<span><span class="v quiet">שקט, ובצדק</span>לא סומן, ולא הייתה</span>'
+          '<span><span class="v" style="background:#fff3cd;color:#7c2d12">רקע צהוב</span>השורה שבחרנו להסביר (סעיף 4)</span></div>')
+SCROLL_HINT = '<p class="scroll-hint">הטבלה רחבה: גוללים אותה הצידה.</p>'
+
+
 def _todo(key: str) -> str:
     """A visible box where a team text is still missing."""
     name, who, what = TEAM_FILES[key]
@@ -401,7 +474,7 @@ def _error_row(rep: dict, texts: dict) -> str:
         return (f'<div class="todo"><b>להשלים (נועם):</b> שורה {n} לא קיימת בטבלה '
                 f'(יש שורות 1–{len(rep["rows"])}). מתקנים בקובץ <code>RoadRisk(New)/docs/m3/error_row.md</code>.</div>')
     r = rep["rows"][n - 1]
-    facts = (f'<p class="note">שורה {n} בטבלה: כביש {r["road"]}, ק"מ <span class="num">{r["km"]}–{r["km"] + 2}</span>, '
+    facts = (f'<p class="note"><a href="#picked-row">שורה {n} בטבלה</a>: כביש {r["road"]}, ק"מ <span class="num">{r["km"]}–{r["km"] + 2}</span>, '
              f'{DAYS_HE[r["day_type"]]}, <span class="num">{block_label(r["block"])}</span>. '
              f'תאונות בפועל: {r["actual"]}. המודל צפה {_num(format(r["model"], ".3f"))} תאונות בשנה, '
              f'והתא {"סומן" if r["flagged"] else "לא סומן"}: {VERDICT_HE[verdict(r)]}.</p>')
@@ -409,7 +482,7 @@ def _error_row(rep: dict, texts: dict) -> str:
 
 
 VERDICT_HE = {"hit": "פגיעה", "false_alarm": "אזעקת שווא", "miss": "החמצה", "quiet": "שקט, ובצדק"}
-VERDICT_CLASS = {"hit": "hit", "false_alarm": "fa", "miss": "miss", "quiet": ""}
+VERDICT_CLASS = {"hit": "hit", "false_alarm": "fa", "miss": "miss", "quiet": "quiet"}
 
 
 def render(rep: dict, texts: dict | None = None) -> str:
@@ -454,11 +527,11 @@ def render(rep: dict, texts: dict | None = None) -> str:
     out = []
     for i, r in enumerate(rep["rows"], 1):
         v = verdict(r)
-        word = f"<span class='{VERDICT_CLASS[v]}'>{VERDICT_HE[v]}</span>" if VERDICT_CLASS[v] else VERDICT_HE[v]
+        word = f"<span class='v {VERDICT_CLASS[v]}'>{VERDICT_HE[v]}</span>"
         tr = ""
         if i == picked:
             word += ' <span class="pill">השורה שבחרנו</span>'
-            tr = ' class="picked"'
+            tr = ' class="picked" id="picked-row"'
         out.append(
             f"<tr{tr}><td class='c num'>{i}</td><td>כביש {r['road']}, ק\"מ "
             f"<span class='num'>{r['km']}–{r['km'] + 2}</span></td><td>{DAYS_HE[r['day_type']]}</td>"
@@ -518,7 +591,9 @@ def render(rep: dict, texts: dict | None = None) -> str:
 <h1>RoadRisk IL: הגשת M3</h1>
 <p class="sub">כמה <b>תאונות דרכים קשות וקטלניות</b> צפויות בקטע כביש בין-עירוני של 2 ק"מ, בבלוק של 3 שעות ובסוג יום (א'–ה', שישי, שבת).
 נתוני ANYWAY (הרוגים ופצועים קשה), {years}. אימון על {_num(f'{train0}–{train1}')}, <b>מבחן על {year}</b>:
-{_num(_i(n))} תאים, וב-{_num(_i(pos))} מהם ({_num(f'{rand:.1%}')}) הייתה לפחות תאונה קשה או קטלנית אחת.</p>
+{_num(_i(n))} {_t("cell", "תאים")}, וב-{_num(_i(pos))} מהם ({_num(f'{rand:.1%}')}) הייתה לפחות תאונה קשה או קטלנית אחת.</p>
+{_answer(rep)}
+{_glossary(rep)}
 
 <h2>1. שלושה מודלים מול ה-baseline והכלל, על ה-test ({year})</h2>
 <div class="box">
@@ -526,11 +601,12 @@ def render(rep: dict, texts: dict | None = None) -> str:
 ({_num(_i(k))} תאים). <b>אזעקת שווא</b> = תא מסומן שלא הייתה בו תאונה. <b>החמצה</b> = תא לא מסומן שהייתה בו תאונה.
 שיעור הסימון נקבע מראש, זהה לכולם, ולא כוונן על {year}. ככה ההשוואה הוגנת: כולם מקבלים אותו מספר סימונים.
 </div>
+{SCROLL_HINT}
 <div class="wrap"><table>
-<thead><tr><th>מה מנבא</th><th class="c">PR-AUC<br><span class="note">ראשי, גבוה = טוב</span></th>
-<th class="c">פי כמה<br>מניחוש אקראי</th><th class="c">ROC-AUC</th>
-<th class="c">אזעקות שווא</th><th class="c">החמצות</th><th class="c">פגיעות</th>
-<th class="c">Poisson deviance<br><span class="note">נמוך = טוב</span></th><th class="c">סה"כ חזוי מול בפועל</th></tr></thead>
+<thead><tr><th>מה מנבא</th><th class="c">{_t("pr-auc", "PR-AUC")}<br><span class="note">ראשי, גבוה = טוב</span></th>
+<th class="c">{_t("times", "פי כמה<br>מניחוש אקראי")}</th><th class="c">{_t("roc-auc", "ROC-AUC")}</th>
+<th class="c">{_t("errors", "אזעקות שווא")}</th><th class="c">{_t("errors", "החמצות")}</th><th class="c">{_t("errors", "פגיעות")}</th>
+<th class="c">{_t("deviance", "Poisson deviance")}<br><span class="note">נמוך = טוב</span></th><th class="c">{_t("bias", 'סה"כ חזוי מול בפועל')}</th></tr></thead>
 <tbody>
 {table}
 </tbody></table></div>
@@ -554,7 +630,7 @@ PR-AUC תלוי בכמה האירוע נדיר, ותא עם תאונה קשה נ
 <li><b>הבחירה נעשתה על {val_year}:</b> אימון על {_num(f'{train0}–{val_year - 1}')}, בדיקה על {val_year}. PR-AUC על {val_year}:
 {val_list}; הכלל {_num(format(val[RULE], '.4f'))}. את {year} הרצנו רק אחרי הבחירה.</li>
 <li><b>על {year} (המבחן) המודל {beats}:</b> PR-AUC {_num(f"{ch['pr_auc']:.3f}")} מול {_num(f"{rule['pr_auc']:.3f}")}.
-ההפרש הוא {_num(format(g['mean'], '+.4f'))}, ורווח סמך של 95% (bootstrap לפי קטעים שלמים) הוא
+ההפרש הוא {_num(format(g['mean'], '+.4f'))}, ו{_t("ci", "רווח סמך של 95%")} (bootstrap לפי קטעים שלמים) הוא
 {_num(format(g['ci95'][0], '+.4f'))} עד {_num(format(g['ci95'][1], '+.4f'))}, {_ci_words(g['ci95'])}.
 בתאים שסומנו: {_num(_i(ch['hits']))} תאים עם תאונה, מול {_num(_i(rule['hits']))} של הכלל.</li>
 <li><b>כמה תאונות:</b> Poisson deviance {_num(f"{ch['poisson_deviance']:.3f}")} מול {_num(f"{rule['poisson_deviance']:.3f}")} של הכלל (נמוך = טוב).
@@ -569,6 +645,8 @@ PR-AUC תלוי בכמה האירוע נדיר, ותא עם תאונה קשה נ
 <h2>3. 30 שורות אקראיות מה-test: מה היה, ומה המודל אמר</h2>
 <p class="note">{sample_note}
 "צפוי" = מספר התאונות הקשות והקטלניות הצפוי בתא בכל השנה. "מסומן" = התא בין {_num(f"{rep['flag_share']:.0%}")} התאים המסוכנים ביותר לפי המודל.</p>
+{LEGEND}
+{SCROLL_HINT}
 <div class="wrap"><table class="rows">
 <thead><tr><th class="c">#</th><th>קטע</th><th>יום</th><th>שעות</th><th class="c">ימים בשנה</th><th class="c">תאונות בפועל</th>
 <th class="c">צפוי, הכלל</th><th class="c">צפוי, המודל</th><th class="c">סיכוי לתאונה אחת לפחות</th><th class="c">מסומן?</th><th>תוצאה</th></tr></thead>
