@@ -8,6 +8,8 @@ venv/
 
 # Data: raw downloads stay out of Git (see README for download instructions)
 **/data/raw/
+# CBS-derived tables: redistribution is an open licence question (see WORKLOG)
+**/data/processed/*.parquet
 
 # Secrets / local config
 .env
