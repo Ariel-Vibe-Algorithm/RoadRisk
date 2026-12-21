@@ -112,6 +112,11 @@ The M3 model has to beat the segment's past-rate baseline.
 | "Cheating oracle": each cell's rate over all years, **including 2024** | 0.274 |
 
   So the model is already close to what accident history allows; a realistic ceiling is about 0.27–0.32. Going much higher would need real-time data (traffic sensors, speeds), which is not public. The sd values are assumptions, not measured.
+- **How to read 0.24:** it is a good score for this question, not "24% accurate".
+  - The question is very fine-grained: which 3-hour slot on which 2 km of road will have an accident. Only about 3–4% of cells do.
+  - On this scale, random is 0.033 and a perfect model would reach about 0.27–0.32.
+  - Plainly: **the 5% of cells the model ranks riskiest held 42.5% of all 2024 accidents.**
+  - The same predictions summed to whole segment-years score 0.77 (validation 2023), because "any accident on this 2 km this year" is a far easier question. We report the fine unit, because it is the one the app shows. Details: `docs/roadrisk_model_findings.md`.
 
 **Files:**
 
