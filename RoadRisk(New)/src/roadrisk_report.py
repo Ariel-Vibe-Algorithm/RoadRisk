@@ -3,6 +3,14 @@
     python -m src.roadrisk_report
     (after python -m src.roadrisk_data and python -m src.roadrisk_anyway)
 
+    python -m src.roadrisk_report --render-only
+    (no data needed: rebuilds the page from models/roadrisk_report.json and the team's texts)
+
+The team writes the choice (part 2), the explanation (part 4) and the one row the model got
+wrong in plain text files under docs/m3/ (TEAM_FILES), as the course asks: Claude trains and
+builds the page, the students write the choice and the explanation. Next to each text the
+page shows the numbers it rests on, computed here.
+
 The page is about the app's model: severe and fatal accidents (src.roadrisk_severe_model,
 decision of 1.12, in the app since 9.12). It has four parts, as the course asks:
     1. three models vs the baseline and our rule, in one table on the test (2024),
@@ -22,8 +30,12 @@ false alarm = flagged, no accident; miss = not flagged, at least one accident.
 """
 from __future__ import annotations
 
+import argparse
 import html
+import itertools
 import json
+import re
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -58,9 +70,90 @@ NAMES_HE = {
 }
 DAYS_HE = {0: "א'–ה'", 1: "שישי", 2: "שבת"}
 
+# The team's own words. key: (file under TEXTS, who writes it, what goes in it)
+TEXTS = ROOT / "docs" / "m3"
+TEAM_FILES = {
+    "choice": ("choice.md", "נועם", "סעיף 2, המודל שבחרנו ולמה, במילים שלנו"),
+    "explanation": ("explanation.md", "טל", "סעיף 4, מה רואים ב-30 השורות מול המספר על כל ה-test"),
+    "error_row": ("error_row.md", "נועם", "שורה אחת מ-30 השורות שהמודל טעה בה, ולמה"),
+}
+
 
 def block_label(b: int) -> str:
     return f"{3 * b:02d}:00–{3 * b + 3:02d}:00"
+
+
+# ------------------------------------------------------------------ team texts
+_COMMENT = re.compile(r"<!--.*?-->", re.S)
+_BOLD = re.compile(r"\*\*(.+?)\*\*")
+_ROW = re.compile(r"^\s*(?:שורה|row)\s*[:：]?\s*(\d+)\s*$", re.I | re.M)
+
+
+def clean_text(raw: str | None) -> str | None:
+    """Drop <!-- comments --> (the instructions in each file); None when nothing is left."""
+    if raw is None:
+        return None
+    text = _COMMENT.sub("", raw).strip()
+    return text or None
+
+
+def load_team_texts(folder: Path = TEXTS) -> dict:
+    """{key: text or None} for every file of TEAM_FILES."""
+    out = {}
+    for key, (name, _, _) in TEAM_FILES.items():
+        path = folder / name
+        out[key] = clean_text(path.read_text(encoding="utf-8")) if path.exists() else None
+    return out
+
+
+def md_to_html(text: str) -> str:
+    """Plain text as HTML: a blank line starts a paragraph, "- " starts a bullet, **x** is bold."""
+    def inline(s: str) -> str:
+        return _BOLD.sub(r"<b>\1</b>", html.escape(s))
+
+    out = []
+    for block in re.split(r"\n\s*\n", text.strip()):
+        lines = [line.strip() for line in block.splitlines() if line.strip()]
+        for is_item, group in itertools.groupby(lines, key=lambda s: s[:2] in ("- ", "* ")):
+            group = list(group)
+            if is_item:
+                out.append("<ul>" + "".join(f"<li>{inline(s[2:])}</li>" for s in group) + "</ul>")
+            else:
+                out.append("<p>" + " ".join(inline(s) for s in group) + "</p>")
+    return "\n".join(out)
+
+
+def parse_error_row(text: str | None) -> tuple[int | None, str | None]:
+    """A line "שורה: 7" (or "row: 7") picks row 7 of the 30; returns (7, the rest of the text)."""
+    if not text:
+        return None, text
+    m = _ROW.search(text)
+    if not m:
+        return None, text
+    rest = (text[:m.start()] + text[m.end():]).strip()
+    return int(m.group(1)), rest or None
+
+
+def verdict(r: dict) -> str:
+    """hit, false_alarm, miss or quiet: what the chosen model's flag did in one row."""
+    if r["flagged"]:
+        return "hit" if r["actual"] > 0 else "false_alarm"
+    return "miss" if r["actual"] > 0 else "quiet"
+
+
+def text_warnings(rep: dict, texts: dict) -> list[str]:
+    """What is still missing or wrong in the team's texts (printed after every run)."""
+    warn = [f"missing team text: docs/m3/{name} ({who})"
+            for key, (name, who, _) in TEAM_FILES.items() if not texts.get(key)]
+    n, _ = parse_error_row(texts.get("error_row"))
+    if texts.get("error_row") and n is None:
+        warn.append("docs/m3/error_row.md has no line 'שורה: <n>', so no row is highlighted")
+    if n is not None:
+        if not 1 <= n <= len(rep["rows"]):
+            warn.append(f"docs/m3/error_row.md: row {n} is not in the table (1-{len(rep['rows'])})")
+        elif verdict(rep["rows"][n - 1]) in ("hit", "quiet"):
+            warn.append(f"docs/m3/error_row.md: the model was right on row {n}")
+    return warn
 
 
 # ----------------------------------------------------------------------- numbers
@@ -221,36 +314,28 @@ tr.chosen td{background:var(--soft);font-weight:600}.wrap{overflow-x:auto}
 .note{color:var(--muted);font-size:.9rem}.box{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin:12px 0}
 .hit{color:var(--ok);font-weight:600}.fa{color:#b45309}.miss{color:var(--red);font-weight:600}
 .pill{display:inline-block;padding:0 8px;border-radius:10px;background:var(--red);color:#fff;font-size:.8rem}
-ul{padding-right:20px}
+ul{padding-right:20px}h3{font-size:1.1rem;margin:24px 0 6px}
+.todo{background:#fff8e6;border:2px dashed #d97706;border-radius:8px;padding:12px 16px;margin:12px 0;color:#7c2d12}
+.team p{margin:8px 0}.facts{background:#f7f9fb}.facts-title{margin:0 0 6px;font-weight:600}
+table.facts-table{width:auto;min-width:50%}tr.picked td{background:#fff3cd}
 """
 
-
-def _direction(sample_pred: float, sample_actual: int, whole_pred: float, whole_actual: int) -> str:
-    """One sentence: does the sample tell the same story as the whole test?"""
-    def word(pred, actual):
-        return "יותר" if pred > actual else "פחות"
-    same = word(sample_pred, sample_actual) == word(whole_pred, whole_actual)
-    whole = (f"על כל המבחן היו {_num(_i(whole_actual))} תאונות, והמודל חזה "
-             f"{_num(format(whole_pred, ',.0f'))}, כלומר {word(whole_pred, whole_actual)} מהמציאות "
-             f"({_num(format(whole_pred / whole_actual - 1, '+.0%'))}).")
-    if same:
-        return whole + " כאן 30 השורות מספרות אותו סיפור כמו כל המבחן."
-    return (f"ב-30 השורות המודל חזה {word(sample_pred, sample_actual)} מהמציאות. " + whole +
-            " <b>30 השורות מראות את ההפך מהתמונה על כל המבחן.</b>")
+# Facts only in the computed sentences below: the reasons and the interpretation are the team's.
 
 
 def _bias_sentence(rule_bias: float, model_bias: float, per_year: dict, year: int) -> str:
-    """Both totals vs reality, with the trend of the yearly counts that explains them."""
+    """Both totals vs reality, and the yearly counts of the last four years."""
     last = [y for y in sorted(per_year, key=int) if int(y) <= year][-4:]
     trend = ", ".join(f"{y}: {_num(_i(per_year[y]))}" for y in last)
+    first, final = per_year[last[0]], per_year[last[-1]]
+    direction = "עולה" if final > first else "יורד" if final < first else "לא משתנה"
     both = (f"הכלל חוזה {_num(format(rule_bias, '+.0%'))} ביחס למספר התאונות שהיו ב-{year}, "
             f"והמודל {_num(format(model_bias, '+.0%'))}.")
     if rule_bias < 0 and model_bias < 0:
-        return (both + f" שניהם חוזים פחות מדי, כי מספר התאונות הקשות והקטלניות עולה ({trend}), "
-                "וההיסטוריה של כל קטע מגיעה משנים שבהן היו פחות תאונות.")
-    if rule_bias > 0 and model_bias > 0:
-        return both + f" שניהם חוזים יותר מדי, כי מספר התאונות יורד ({trend})."
-    return both + f" מספר התאונות בשנים האחרונות: {trend}."
+        both += " שניהם חוזים פחות מדי."
+    elif rule_bias > 0 and model_bias > 0:
+        both += " שניהם חוזים יותר מדי."
+    return both + f" מספר התאונות הקשות והקטלניות בשנים האחרונות {direction}: {trend}."
 
 
 def _honest(rep: dict) -> str:
@@ -262,8 +347,7 @@ def _honest(rep: dict) -> str:
     return (f"על {year}, {html.escape(best['name'])} קיבל PR-AUC מעט גבוה יותר "
             f"({_num(format(b_auc, '.3f'))} מול {_num(format(c_auc, '.3f'))}). "
             f"ההפרש הוא {_num(format(gb['mean'], '+.4f'))}, עם רווח סמך {_num(format(gb['ci95'][0], '+.4f'))} "
-            f"עד {_num(format(gb['ci95'][1], '+.4f'))}, {_ci_words(gb['ci95'])}. "
-            "לא החלפנו מודל, כי בחירה לפי המבחן היא דליפה, וזה המודל שכבר נבחר ונשמר באפליקציה.")
+            f"עד {_num(format(gb['ci95'][1], '+.4f'))}, {_ci_words(gb['ci95'])}.")
 
 
 def _rule_won(rep: dict) -> str:
@@ -274,14 +358,47 @@ def _rule_won(rep: dict) -> str:
              f"{_num(format(conc['share_of_accidents'], '.0%'))} מהתאונות הקשות והקטלניות של "
              f"{_num(conc['years'].replace('-', '–'))}")
     if n_beat == 0:
-        return (f"<b>כן.</b> אף מודל לא מקבל PR-AUC גבוה מהכלל על {year}, ולכן לפי ההנחיות מגישים את הכלל. "
-                f"תאונות חוזרות לאותם מקומות: {where}.")
+        return (f"<b>כן.</b> אף מודל לא מקבל PR-AUC גבוה מהכלל על {year}. לפי ההנחיות, במקרה כזה מגישים את הכלל. "
+                f"{where}.")
     who = "שלושת המודלים" if n_beat == 3 else f"{n_beat} מתוך 3 המודלים"
-    return (f"<b>לא.</b> {who} מקבלים PR-AUC גבוה מהכלל על {year}. אבל הכלל קרוב, "
-            f"כי תאונות חוזרות לאותם מקומות: {where}.")
+    return f"<b>לא.</b> {who} מקבלים PR-AUC גבוה מהכלל על {year}. {where}."
 
 
-def render(rep: dict) -> str:
+def _todo(key: str) -> str:
+    """A visible box where a team text is still missing."""
+    name, who, what = TEAM_FILES[key]
+    return (f'<div class="todo"><b>להשלים ({who}):</b> {what}. '
+            f'כותבים בקובץ <code>RoadRisk(New)/docs/m3/{name}</code>.</div>')
+
+
+def _team(texts: dict, key: str) -> str:
+    text = texts.get(key)
+    return f'<div class="team">{md_to_html(text)}</div>' if text else _todo(key)
+
+
+def _error_row(rep: dict, texts: dict) -> str:
+    """The row the team picked (computed facts of that row), then their text."""
+    n, text = parse_error_row(texts.get("error_row"))
+    if n is None:
+        return _team({"error_row": text}, "error_row")
+    if not 1 <= n <= len(rep["rows"]):
+        return (f'<div class="todo"><b>להשלים (נועם):</b> שורה {n} לא קיימת בטבלה '
+                f'(יש שורות 1–{len(rep["rows"])}). מתקנים בקובץ <code>RoadRisk(New)/docs/m3/error_row.md</code>.</div>')
+    r = rep["rows"][n - 1]
+    facts = (f'<p class="note">שורה {n} בטבלה: כביש {r["road"]}, ק"מ <span class="num">{r["km"]}–{r["km"] + 2}</span>, '
+             f'{DAYS_HE[r["day_type"]]}, <span class="num">{block_label(r["block"])}</span>. '
+             f'תאונות בפועל: {r["actual"]}. המודל צפה {_num(format(r["model"], ".3f"))} תאונות בשנה, '
+             f'והתא {"סומן" if r["flagged"] else "לא סומן"}: {VERDICT_HE[verdict(r)]}.</p>')
+    return facts + (_team({"error_row": text}, "error_row") if text else _todo("error_row"))
+
+
+VERDICT_HE = {"hit": "פגיעה", "false_alarm": "אזעקת שווא", "miss": "החמצה", "quiet": "שקט, ובצדק"}
+VERDICT_CLASS = {"hit": "hit", "false_alarm": "fa", "miss": "miss", "quiet": ""}
+
+
+def render(rep: dict, texts: dict | None = None) -> str:
+    """The page. texts: the team's texts (load_team_texts); None shows every one as missing."""
+    texts = texts or {}
     t, w, s = rep["table"], rep["whole"], rep["sample"]
     chosen, year = rep["chosen"], rep["test_year"]
     pos, n = w["with_accident"], w["n"]
@@ -309,39 +426,51 @@ def render(rep: dict) -> str:
             f"<td class='c num'>{bias}</td></tr>")
     table = "\n".join(body)
 
-    # 2. the choice, every claim computed
+    # 2. the numbers behind the choice (the reasons are the team's text)
     val_list = "; ".join(_num(f"{html.escape(m)}: {val[m]:.4f}")          # isolated: no bidi mix-up
                          for m in sorted(MODEL_NAMES, key=lambda m: -val[m]))
-    beats = "הוא מנצח את הכלל" if ch["pr_auc"] > rule["pr_auc"] else "הוא לא מנצח את הכלל"
-    dev = ("הוא גם מעריך טוב יותר כמה תאונות יהיו" if ch["poisson_deviance"] < rule["poisson_deviance"]
-           else "בכמה תאונות יהיו, הוא לא טוב יותר מהכלל")
+    beats = "מקבל PR-AUC גבוה מהכלל" if ch["pr_auc"] > rule["pr_auc"] else "לא מקבל PR-AUC גבוה מהכלל"
     bias = _bias_sentence(rule["predicted_over_actual"] - 1, ch["predicted_over_actual"] - 1,
                           rep["accidents_per_year"], year)
 
-    # 3. the 30 rows
+    # 3. the 30 rows (the team's error row is highlighted)
+    picked, _ = parse_error_row(texts.get("error_row"))
     out = []
     for i, r in enumerate(rep["rows"], 1):
-        if r["flagged"] and r["actual"] > 0:
-            verdict = "<span class='hit'>פגיעה</span>"
-        elif r["flagged"]:
-            verdict = "<span class='fa'>אזעקת שווא</span>"
-        elif r["actual"] > 0:
-            verdict = "<span class='miss'>החמצה</span>"
-        else:
-            verdict = "שקט, ובצדק"
+        v = verdict(r)
+        word = f"<span class='{VERDICT_CLASS[v]}'>{VERDICT_HE[v]}</span>" if VERDICT_CLASS[v] else VERDICT_HE[v]
+        tr = ""
+        if i == picked:
+            word += ' <span class="pill">השורה שבחרנו</span>'
+            tr = ' class="picked"'
         out.append(
-            f"<tr><td class='c num'>{i}</td><td>כביש {r['road']}, ק\"מ "
+            f"<tr{tr}><td class='c num'>{i}</td><td>כביש {r['road']}, ק\"מ "
             f"<span class='num'>{r['km']}–{r['km'] + 2}</span></td><td>{DAYS_HE[r['day_type']]}</td>"
             f"<td class='num'>{block_label(r['block'])}</td><td class='c num'>{r['n_days']}</td>"
             f"<td class='c num'><b>{r['actual']}</b></td><td class='c num'>{r['rule']:.3f}</td>"
             f"<td class='c num'>{r['model']:.3f}</td><td class='c num'>{r['p_any']:.1%}</td>"
-            f"<td class='c'>{'כן' if r['flagged'] else 'לא'}</td><td>{verdict}</td></tr>")
+            f"<td class='c'>{'כן' if r['flagged'] else 'לא'}</td><td>{word}</td></tr>")
     rows = "\n".join(out)
-    missed_lam = [r["model"] for r in rep["rows"] if r["actual"] > 0 and not r["flagged"]]
-    missed = (f". בתאים האלה המודל צפה לכל היותר {_num(format(max(missed_lam), '.3f'))} תאונות בשנה, "
-              f"כלומר לפי ההיסטוריה של הקטע זו הייתה הפתעה" if missed_lam else "")
-    hits_in_sample = s["flagged"] - s["false_alarms"]
     years = _num(f"{rep['first_year']}–{year}")
+
+    # 4. the 30 rows next to the whole test, numbers only (the explanation is the team's text)
+    hits_in_sample = s["flagged"] - s["false_alarms"]
+    n_rows = len(rep["rows"])
+    compare = [
+        ("תאים", _i(n_rows), _i(n)),
+        ("תאים עם תאונה", f"{s['with_accident']} ({s['with_accident'] / n_rows:.1%})", f"{_i(pos)} ({rand:.1%})"),
+        ("תאונות בפועל", _i(s["accidents"]), _i(w["accidents"])),
+        ("תאונות שהמודל חזה", f"{s['model_sum']:.2f}", f"{w['model_sum']:,.0f}"),
+        ("תאונות שהכלל חזה", f"{s['rule_sum']:.2f}", f"{w['rule_sum']:,.0f}"),
+        ("תאים שהמודל סימן", _i(s["flagged"]), _i(ch["flagged"])),
+        ("פגיעות", _i(hits_in_sample), _i(ch["hits"])),
+        ("אזעקות שווא", _i(s["false_alarms"]), _i(ch["false_alarms"])),
+        ("החמצות", _i(s["misses"]), _i(ch["misses"])),
+        ("\"שקט, ובצדק\"", _i(s["quiet_correct"]), _i(w["quiet_correct"])),
+        ("PR-AUC של המודל", "—", f"{ch['pr_auc']:.3f}"),
+    ]
+    compare = "\n".join(f"<tr><td>{a}</td><td class='c num'>{b}</td><td class='c num'>{c}</td></tr>"
+                        for a, b, c in compare)
 
     return f"""<!DOCTYPE html>
 <html lang="he" dir="rtl">
@@ -382,22 +511,23 @@ PR-AUC תלוי בכמה האירוע נדיר, ותא עם תאונה קשה נ
 </div>
 
 <h2>2. המודל שבחרנו, ולמה</h2>
-<div class="box">
-<p><b>בחרנו ב-{html.escape(chosen)}, על תאונות קשות וקטלניות.</b></p>
+{_team(texts, "choice")}
+<div class="box facts">
+<p class="facts-title">המספרים מאחורי הבחירה <span class="note">(מחושבים בקוד)</span></p>
 <ul>
-<li><b>למה תאונות קשות וקטלניות ולא כל התאונות:</b> זה מה שחשוב למי שנוסע. בנוסף, תאונות קלות נרשמות פחות כל שנה:
-בכבישים הבין-עירוניים התאונות הקלות ירדו ב-38% בין 2021 ל-2024, והקשות והקטלניות עלו ב-19% (בדיקה שלנו על נתוני הלמ"ס; הסיבה עוד לא אומתה מול מקור רשמי).
-ספירה שכוללת את הקלות משתנה מסיבות שאינן בטיחות בדרכים.</li>
-<li><b>הבחירה נעשתה על {val_year}, לא על המבחן.</b> אימנו על {_num(f'{train0}–{val_year - 1}')} ובדקנו על {val_year}. PR-AUC על {val_year}:
-{val_list}; הכלל {_num(format(val[RULE], '.4f'))}. רק אחרי הבחירה הרצנו את {year}.</li>
-<li><b>{beats} על {year}</b>: PR-AUC {_num(f"{ch['pr_auc']:.3f}")} מול {_num(f"{rule['pr_auc']:.3f}")}.
+<li><b>המודל שנבחר:</b> {html.escape(chosen)}, על תאונות קשות וקטלניות.</li>
+<li><b>הבחירה נעשתה על {val_year}:</b> אימון על {_num(f'{train0}–{val_year - 1}')}, בדיקה על {val_year}. PR-AUC על {val_year}:
+{val_list}; הכלל {_num(format(val[RULE], '.4f'))}. את {year} הרצנו רק אחרי הבחירה.</li>
+<li><b>על {year} (המבחן) המודל {beats}:</b> PR-AUC {_num(f"{ch['pr_auc']:.3f}")} מול {_num(f"{rule['pr_auc']:.3f}")}.
 ההפרש הוא {_num(format(g['mean'], '+.4f'))}, ורווח סמך של 95% (bootstrap לפי קטעים שלמים) הוא
 {_num(format(g['ci95'][0], '+.4f'))} עד {_num(format(g['ci95'][1], '+.4f'))}, {_ci_words(g['ci95'])}.
-בתאים שסומנו הוא תופס {_num(_i(ch['hits']))} תאים עם תאונה, מול {_num(_i(rule['hits']))} של הכלל.</li>
-<li><b>{dev}:</b> deviance {_num(f"{ch['poisson_deviance']:.3f}")} מול {_num(f"{rule['poisson_deviance']:.3f}")}.
+בתאים שסומנו: {_num(_i(ch['hits']))} תאים עם תאונה, מול {_num(_i(rule['hits']))} של הכלל.</li>
+<li><b>כמה תאונות:</b> Poisson deviance {_num(f"{ch['poisson_deviance']:.3f}")} מול {_num(f"{rule['poisson_deviance']:.3f}")} של הכלל (נמוך = טוב).
 {bias}</li>
-<li><b>ביושר:</b> {_honest(rep)}</li>
+<li><b>הטוב ביותר על המבחן:</b> {_honest(rep)}</li>
 <li><b>האם הכלל הפשוט ניצח את שלושתם?</b> {_rule_won(rep)}</li>
+<li><b>רישום התאונות הקלות (בדיקה מ-9.12 על נתוני הלמ"ס):</b> בכבישים הבין-עירוניים התאונות הקלות ירדו ב-38% בין 2021 ל-2024,
+והקשות והקטלניות עלו ב-19%. הסיבה לא אומתה מול מקור רשמי.</li>
 </ul>
 </div>
 
@@ -412,21 +542,17 @@ PR-AUC תלוי בכמה האירוע נדיר, ותא עם תאונה קשה נ
 </tbody></table></div>
 
 <h2>4. ההסבר שלנו: 30 השורות מול המספר על כל ה-test</h2>
-<div class="box">
-<ul>
-<li><b>ב-30 השורות היו {s['with_accident']} תאים עם תאונה ({s['accidents']} תאונות).</b> לפי השיעור הכללי ({_num(f'{rand:.1%}')}) ציפינו לבערך {_num(f'{N_ROWS * rand:.1f}')} תאים כאלה.
-המודל חזה ל-30 השורות ביחד {_num(f"{s['model_sum']:.2f}")} תאונות, והכלל {_num(f"{s['rule_sum']:.2f}")}.
-{_direction(s['model_sum'], s['accidents'], w['model_sum'], w['accidents'])}</li>
-<li><b>מה המודל אמר על 30 השורות:</b> הוא סימן {s['flagged']} {"תא" if s['flagged'] == 1 else "תאים"}; {hits_in_sample} מהם עם תאונה, {s['false_alarms']} אזעקות שווא.
-הוא החמיץ {s['misses']} {"תא" if s['misses'] == 1 else "תאים"} עם תאונה{missed}.
-המודל לא אומר "תהיה תאונה" או "לא תהיה". הוא נותן מספר צפוי, ורוב התאים מקבלים מספר קרוב לאפס.</li>
-<li><b>למה אי אפשר לשפוט מודל לפי 30 שורות:</b> {_num(s['quiet_correct'])} מ-30 הן "שקט, ובצדק". נשמע כמו {_num(f"{s['quiet_correct'] / N_ROWS:.0%}")} הצלחה,
-אבל "אין תאונה אף פעם" היה מקבל ב-30 השורות האלה בדיוק {_num(N_ROWS - s['with_accident'])} מ-30 נכונות, בלי שום מודל.
-עם {_num(s['with_accident'])} מקרים חיוביים בלבד, מקרה אחד יותר או פחות משנה את כל התמונה. זה מזל של הדגימה, לא איכות המודל.</li>
-<li><b>לכן מדווחים את המספר על כל ה-test:</b> PR-AUC {_num(f"{ch['pr_auc']:.3f}")} על {_num(_i(n))} תאים, עם {_num(_i(pos))} תאים חיוביים.
-הוא בודק אם התאים המסוכנים לפי המודל באמת מקבלים יותר תאונות. ניחוש אקראי מקבל {_num(f'{rand:.3f}')}, והכלל {_num(f"{rule['pr_auc']:.3f}")}.
-מתוך {_num(_i(k))} התאים שהמודל סימן, ב-{_num(_i(ch['hits']))} הייתה תאונה ({_num(f"{ch['hits'] / k:.0%}")}), פי {_num(f"{ch['hits'] / k / rand:.1f}")} מהשיעור הכללי.</li>
-</ul>
+{_team(texts, "explanation")}
+<h3>שורה אחת שהמודל טעה בה</h3>
+{_error_row(rep, texts)}
+<div class="box facts">
+<p class="facts-title">המספרים: 30 השורות מול כל ה-test <span class="note">(מחושבים בקוד)</span></p>
+<div class="wrap"><table class="facts-table">
+<thead><tr><th></th><th class="c">30 השורות</th><th class="c">כל ה-test ({year})</th></tr></thead>
+<tbody>
+{compare}
+</tbody></table></div>
+<p class="note">"מסומן" = התא בין {_num(f"{rep['flag_share']:.0%}")} התאים המסוכנים ביותר לפי המודל, כמו בטבלה של סעיף 1.</p>
 </div>
 
 <h2>הגבלות</h2>
@@ -443,15 +569,27 @@ PR-AUC תלוי בכמה האירוע נדיר, ותא עם תאונה קשה נ
 """
 
 
-def main() -> None:
-    rep = compute()
-    (MODELS / "roadrisk_report.json").write_text(json.dumps(rep, indent=2, ensure_ascii=False), encoding="utf-8")
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Build the M3 submission page, docs/index.html.")
+    parser.add_argument("--render-only", action="store_true",
+                        help="no data needed: rebuild the page from models/roadrisk_report.json "
+                             "and the team's texts in docs/m3/")
+    args = parser.parse_args(argv)
+    report_file = MODELS / "roadrisk_report.json"
+    if args.render_only:
+        rep = json.loads(report_file.read_text(encoding="utf-8"))
+    else:
+        rep = compute()
+        report_file.write_text(json.dumps(rep, indent=2, ensure_ascii=False), encoding="utf-8")
+        for k, v in rep["table"].items():
+            print(f"{k:38s} PR-AUC {v['pr_auc']:.4f}  false alarms {v['false_alarms']:5d}  misses {v['misses']:5d}")
+        print(f"30 rows: {rep['sample']}")
+    texts = load_team_texts()
     DOCS.mkdir(parents=True, exist_ok=True)
-    (DOCS / "index.html").write_text(render(rep), encoding="utf-8")
-    for k, v in rep["table"].items():
-        print(f"{k:38s} PR-AUC {v['pr_auc']:.4f}  false alarms {v['false_alarms']:5d}  misses {v['misses']:5d}")
-    print(f"30 rows: {rep['sample']}")
-    print("saved docs/index.html and models/roadrisk_report.json")
+    (DOCS / "index.html").write_text(render(rep, texts), encoding="utf-8")
+    for w in text_warnings(rep, texts):
+        print(f"WARNING: {w}")
+    print("saved docs/index.html" + ("" if args.render_only else " and models/roadrisk_report.json"))
 
 
 if __name__ == "__main__":
