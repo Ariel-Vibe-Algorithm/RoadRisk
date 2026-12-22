@@ -72,7 +72,8 @@ Academic team project: Vibe Coding with Claude, Ariel University, Fall 2026.
 - **GitHub:** the repo was renamed to `Ariel-Vibe-Algorithm/RoadRisk` (the old FlyCheck URL redirects); the local remote points to the new URL since 16.12.
 - **Next:** the M3 submission on 23.12 (above). After it: deploy to Streamlit Community Cloud (main file `RoadRisk(New)/app.py`), and update the artifact page to show model predictions. Optional: a rain multiplier from Open-Meteo.
 - **Open questions:**
-  - The license for committing the CBS-derived parquet files. The portal says "Other (Open)"; the CBS PUF page says no redistribution.
+  - The license for committing the CBS-derived parquet files. The portal says "Other (Open)"; the CBS PUF page says no redistribution. (Decided 22.12: the per-segment centre points, `models/segment_centres.csv`, are committed; they hold no accident rows.)
+- **Risk map on the M3 page (22.12, branch `m3-map`):** `src/roadrisk_map.py` draws one dot per segment with Leaflet, coloured by the expected severe accidents on one day of the chosen type and 3-hour block. It needs `models/segment_centres.csv` (made by `python -m src.roadrisk_map` from the CBS data); without the file the page has no map.
   - The instructor has not yet been told about the pivot.
 
 ## Working rules
