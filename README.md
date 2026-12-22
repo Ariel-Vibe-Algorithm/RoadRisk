@@ -7,7 +7,7 @@ The repository holds two projects. Each folder is self-contained, with its own c
 
 | Folder | Project | Status |
 |---|---|---|
-| [`RoadRisk(New)/`](RoadRisk(New)/README.md) | **RoadRisk IL**: when and where injury road accidents concentrate on Israel's interurban roads (CBS data, 2020–2024) | Active since 29.11.2026 |
+| [`RoadRisk(New)/`](RoadRisk(New)/README.md) | **RoadRisk IL**: expected severe and fatal road accidents on Israel's interurban roads, by 2-km segment, hours and day type (CBS segments, ANYWAY accidents 2015–2024; the first model, 29.11, used all CBS injury accidents 2020–2024) | Active since 29.11.2026 |
 | [`flycheck(Old)/`](flycheck(Old)/README.md) | **FlyCheck**: flight-delay risk and airport congestion for departures from Ben Gurion Airport. M1 and M2 were submitted on this project | Archived |
 
 **Why we switched:** FlyCheck had only 889 labelled flights from 10 days. Seasonality could not be learned, and no model beat a simple baseline. RoadRisk has 16,316 interurban accidents from 5 years. See [WORKLOG.md](WORKLOG.md), entry of 29.11.2026 (in Hebrew).
@@ -38,7 +38,7 @@ Roles are the four M3 roles in the course guidelines (version 3, 16.12). The PR 
 
 | Name | Faculty | M3 role | GitHub | What I did in M3 |
 |---|---|---|---|---|
-| Noam Gibor | Mechanical Engineering | **Product**: the choice and the demo | [Noam-Gibor](https://github.com/Noam-Gibor) | Wrote why we chose the model and the row the model got wrong (#13). Presents the page on 23.12 |
-| Tal Hadary | Computer Science | **Data**: the table, the 30 rows, the honest check | [countDookim](https://github.com/countDookim) | Drew the 30 rows as 15 with an accident and 15 without, and named the Baseline row in the table (#7) |
-| Aviv Neeman | Computer Science | **Code**: the notebook runs end to end | [aviv15616](https://github.com/aviv15616) | The page on the severe model (#5), the team's texts read from `docs/m3/` (#6), the page rebuilt with the 15+15 rows (#10), and the M3 notebook with the honest check (#11) |
+| Noam Gibor | Mechanical Engineering | **Product**: the choice and the demo | [Noam-Gibor](https://github.com/Noam-Gibor) | Wrote why we chose the model, the row the model got wrong and this team table (#13); the quick-start guide (#14); the interactive map on the page and the app GIF (#15). Presents the page on 23.12 |
+| Tal Hadary | Computer Science | **Data**: the table, the 30 rows, the honest check | [countDookim](https://github.com/countDookim) | Wrote the script that builds the M3 page, `src/roadrisk_report.py` (16.12), and moved it to the severe model (#5); drew the 30 rows as 15 with an accident and 15 without, and named the Baseline row in the table (#7); kept the CBS-derived files out of git (#8) |
+| Aviv Neeman | Computer Science | **Code**: the notebook runs end to end | [aviv15616](https://github.com/aviv15616) | The severe and fatal model behind the page (#4); ran the page on the data and opened its PR (#5); the team's texts read from `docs/m3/` (#6); the page rebuilt with the 15+15 rows (#10); the M3 notebook with the honest check (#11); the map's segment centres (branch `m3-map-centres`); reviewed and merged Tal's #7 and #8 |
 | Omer Barak | Mechanical Engineering | **Design**: the page is clear to the reader | [Ombarak15](https://github.com/Ombarak15) | The page design: the answer box, the glossary, the colour legend, the highlighted row and the phone layout (#12) |
