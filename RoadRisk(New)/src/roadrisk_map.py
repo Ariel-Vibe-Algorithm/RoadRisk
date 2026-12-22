@@ -25,6 +25,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CENTRES_FILE = ROOT / "models" / "segment_centres.csv"
 CUTS = [0.50, 0.80, 0.95, 0.99]          # class edges, as shares of all cells
 SCALE = 1e4                              # expected per year is stored as an integer in 1/10,000
+# Segments at the start of a road that the CBS points put tens of km off it (found 22.12), in the
+# order they are fixed: road 90 starts at Eilat and road 60 near Beer Sheva.
+MISPLACED = ["90-6", "90-4", "90-2", "90-0", "60-0"]
 
 # Ordinal red ramp, light to dark (validated: dataviz validate_palette.js --ordinal, surface
 # #f2f2f0, 22.12). The lowest class is neutral grey; size grows with the class too.
@@ -33,11 +36,21 @@ RADII = [2, 3.5, 5, 6.5, 8]
 LABELS = ["נמוך (חצי מהמקרים)", "בינוני", "גבוה", "גבוה מאוד", "הכי גבוה (1% העליונים)"]
 
 
+def fix_misplaced(centres: pd.DataFrame) -> pd.DataFrame:
+    """MISPLACED segments continue the straight line of the next two segments (an estimate)."""
+    loc = centres.set_index("segment")[["lat", "lon"]]
+    for seg in MISPLACED:
+        road, km = map(int, seg.split("-"))
+        loc.loc[seg] = (2 * loc.loc[f"{road}-{km + 2}"] - loc.loc[f"{road}-{km + 4}"]).round(4)
+    return loc.reset_index()
+
+
 def export_centres() -> pd.DataFrame:
     from src.roadrisk_weather import PROCESSED_DIR, segment_locations
     cbs = pd.read_parquet(PROCESSED_DIR / "roadrisk_accidents.parquet")
     panel = pd.read_parquet(PROCESSED_DIR / "roadrisk_panel.parquet")
     loc = segment_locations(cbs, panel)[["segment", "lat", "lon"]].round(4)   # 4 decimals: ~10 m
+    loc = fix_misplaced(loc)
     loc.to_csv(CENTRES_FILE, index=False)
     return loc
 
