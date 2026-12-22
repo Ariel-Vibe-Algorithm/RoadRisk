@@ -20,11 +20,13 @@ The RoadRisk IL app: pick a road, a segment, a day type and hours, and see how m
 
 ## Running a project
 
-Run commands from inside the project's folder:
+**New here? See [QUICKSTART.md](QUICKSTART.md)**: setup, tests, the app and common errors, step by step.
 
-```bash
+In short (PowerShell, from the repository root):
+
+```powershell
 python -m venv .venv
-# activate the virtual environment, then:
+.venv\Scripts\Activate.ps1    # macOS/Linux: source .venv/bin/activate
 cd "RoadRisk(New)"            # or "flycheck(Old)"
 python -m pip install -r requirements.txt
 python -m pytest
