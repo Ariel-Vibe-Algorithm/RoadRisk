@@ -76,7 +76,7 @@
       "pr_auc": 0.09817941493749821,
       "roc_auc": 0.8078199062251394,
       "brier": 0.013788281818948554,
-      "poisson_deviance": 0.10693828798751093,
+      "poisson_deviance": 0.10693828798751094,
       "top5pct_share_of_accidents": 0.34488734835355284,
       "predicted_over_actual": 0.9248559495818626,
       "flagged": 3744,
@@ -195,7 +195,7 @@
       "n_days": 52,
       "actual": 0,
       "rule": 0.0,
-      "model": 0.002535521077080582,
+      "model": 0.0025355210770805817,
       "p_any": 0.0025323093585478684,
       "flagged": false,
       "rule_flagged": false
@@ -273,7 +273,7 @@
       "n_days": 52,
       "actual": 0,
       "rule": 0.0,
-      "model": 0.0016431837135684546,
+      "model": 0.0016431837135684542,
       "p_any": 0.0016418344263536833,
       "flagged": false,
       "rule_flagged": false
@@ -286,8 +286,8 @@
       "n_days": 262,
       "actual": 1,
       "rule": 0.2608155674293205,
-      "model": 0.3153814990830014,
-      "p_any": 0.2704894864167122,
+      "model": 0.3153814990830013,
+      "p_any": 0.2704894864167121,
       "flagged": true,
       "rule_flagged": true
     },
@@ -299,7 +299,7 @@
       "n_days": 52,
       "actual": 1,
       "rule": 0.0,
-      "model": 0.0021439311655920552,
+      "model": 0.002143931165592055,
       "p_any": 0.002141634586699581,
       "flagged": false,
       "rule_flagged": false
@@ -390,7 +390,7 @@
       "n_days": 52,
       "actual": 0,
       "rule": 0.0021304466580081274,
-      "model": 0.002384332623431929,
+      "model": 0.0023843326234319288,
       "p_any": 0.002381492360228221,
       "flagged": false,
       "rule_flagged": false
@@ -403,7 +403,7 @@
       "n_days": 52,
       "actual": 0,
       "rule": 0.0021304466580081274,
-      "model": 0.00468211057576,
+      "model": 0.004682110575760001,
       "p_any": 0.004671166583028463,
       "flagged": false,
       "rule_flagged": false
@@ -429,7 +429,7 @@
       "n_days": 52,
       "actual": 1,
       "rule": 0.028985668816437105,
-      "model": 0.029542343700566097,
+      "model": 0.02954234370056609,
       "p_any": 0.029110234294737025,
       "flagged": false,
       "rule_flagged": false
@@ -468,7 +468,7 @@
       "n_days": 262,
       "actual": 1,
       "rule": 0.0,
-      "model": 0.01697089229841576,
+      "model": 0.016970892298415762,
       "p_any": 0.016827697895611227,
       "flagged": false,
       "rule_flagged": false
@@ -494,7 +494,7 @@
       "n_days": 52,
       "actual": 0,
       "rule": 0.010579769117999543,
-      "model": 0.012097071224298088,
+      "model": 0.012097071224298091,
       "p_any": 0.01202419581386971,
       "flagged": false,
       "rule_flagged": false
