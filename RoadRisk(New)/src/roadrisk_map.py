@@ -89,7 +89,7 @@ def map_section(data: dict | None, years: str) -> str:
 <button type="button" id="map-play" aria-label="הפעלה: מעבר אוטומטי על כל השעות">▶ כל היום</button>
 </div>
 <div id="risk-map" role="img" aria-label="מפת הסיכון של הקטעים"></div>
-<div class="legend map-legend"><b>הסיכון ביום אחד כזה:</b>{legend}</div>
+<div class="legend map-legend"><b>תאונות קשות צפויות ביום אחד כזה:</b>{legend}</div>
 <details class="box"><summary><b>10 הקטעים עם הכי הרבה תאונות קשות צפויות, בשעות ובסוג היום שנבחרו</b></summary>
 <ol id="map-top"></ol></details>
 <p class="note">התחזית היא של המודל שנבחר, אותה תחזית כמו באפליקציה: כל ההיסטוריה של {years}, לשנה שאחריה.
@@ -105,7 +105,7 @@ def map_section(data: dict | None, years: str) -> str:
   const DAYS = ["א'–ה'", "שישי", "שבת"], DAYS_IN = ["בימי א'–ה'", "בימי שישי", "בשבת"];
   const hours = b => String(3 * b).padStart(2, "0") + ":00–" + String(3 * b + 3).padStart(2, "0") + ":00";
   let day = 0, block = 0, timer = null;
-  const map = L.map("risk-map", {{preferCanvas: true, scrollWheelZoom: false}}).setView([31.5, 34.95], 8);
+  const map = L.map("risk-map", {{preferCanvas: true, scrollWheelZoom: false, zoomSnap: 0.25}}).setView([31.5, 34.95], 8);
   L.tileLayer("https://tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png", {{
     maxZoom: 14,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -121,6 +121,7 @@ def map_section(data: dict | None, years: str) -> str:
     ":<br>" + words(perYear(s)) + " בשעות האלה<br><span>רמה: " + D.labels[cls(s)] + "</span>";
   const marks = D.segments.map(s => L.circleMarker([s[2], s[3]], {{stroke: false, fillOpacity: 0.85}})
     .bindTooltip(() => tip(s), {{direction: "top"}}).addTo(map));
+  map.fitBounds(D.segments.map(s => [s[2], s[3]]), {{padding: [12, 12]}});  // the whole country, Eilat to the Golan
   function draw() {{
     D.segments.forEach((s, i) => {{ const k = cls(s); marks[i].setStyle({{fillColor: D.colours[k], radius: D.radii[k]}}); if (k >= 3) marks[i].bringToFront(); }});
     document.getElementById("map-hours").textContent = hours(block);
@@ -145,7 +146,7 @@ def map_section(data: dict | None, years: str) -> str:
 
 
 MAP_CSS = """
-#risk-map{height:560px;border:1px solid var(--line);border-radius:8px;background:#f2f2f0;margin:10px 0}
+#risk-map{height:720px;border:1px solid var(--line);border-radius:8px;background:#f2f2f0;margin:10px 0}
 .map-controls{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin:12px 0}
 .map-controls button{font:inherit;padding:6px 14px;border:1px solid var(--line);background:#fff;border-radius:18px;cursor:pointer}
 .map-controls .days button{border-radius:0;margin:0}.map-controls .days button:first-child{border-radius:0 18px 18px 0}
@@ -155,7 +156,7 @@ MAP_CSS = """
 .map-legend i{display:inline-block;border-radius:50%;vertical-align:middle;margin-left:6px}
 .leaflet-tile-pane{filter:grayscale(1) brightness(1.04) contrast(.85)}
 .leaflet-tooltip{direction:rtl;text-align:right;font-family:inherit}
-@media (max-width:700px){#risk-map{height:420px}.map-controls input[type=range]{width:140px}}
+@media (max-width:700px){#risk-map{height:560px}.map-controls input[type=range]{width:140px}}
 """
 
 
