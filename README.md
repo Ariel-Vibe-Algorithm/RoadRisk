@@ -12,6 +12,12 @@ The repository holds two projects. Each folder is self-contained, with its own c
 
 **Why we switched:** FlyCheck had only 889 labelled flights from 10 days. Seasonality could not be learned, and no model beat a simple baseline. RoadRisk has 16,316 interurban accidents from 5 years. See [WORKLOG.md](WORKLOG.md), entry of 29.11.2026 (in Hebrew).
 
+## Demo
+
+The RoadRisk IL app: pick a road, a segment, a day type and hours, and see how many severe or fatal accidents the model expects there. The other tabs show the segments with the most expected severe accidents, and the model card.
+
+![The RoadRisk IL app: checking a segment, switching to Friday, the top segments and the model card](docs/media/app_demo.gif)
+
 ## Running a project
 
 Run commands from inside the project's folder:

@@ -43,6 +43,7 @@ import numpy as np
 import pandas as pd
 
 from src import roadrisk_severe_model as sev
+from src.roadrisk_map import MAP_CSS, load_map_data, map_section
 from src.roadrisk_model import (
     MODELS,
     PROCESSED,
@@ -485,8 +486,9 @@ VERDICT_HE = {"hit": "פגיעה", "false_alarm": "אזעקת שווא", "miss":
 VERDICT_CLASS = {"hit": "hit", "false_alarm": "fa", "miss": "miss", "quiet": "quiet"}
 
 
-def render(rep: dict, texts: dict | None = None) -> str:
-    """The page. texts: the team's texts (load_team_texts); None shows every one as missing."""
+def render(rep: dict, texts: dict | None = None, risk_map: dict | None = None) -> str:
+    """The page. texts: the team's texts (load_team_texts); None shows every one as missing.
+    risk_map: roadrisk_map.load_map_data(); None leaves the map out."""
     texts = texts or {}
     t, w, s = rep["table"], rep["whole"], rep["sample"]
     chosen, year = rep["chosen"], rep["test_year"]
@@ -585,7 +587,7 @@ def render(rep: dict, texts: dict | None = None) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RoadRisk IL: הגשת M3</title>
-<style>{CSS}</style>
+<style>{CSS}{MAP_CSS if risk_map else ""}</style>
 </head>
 <body><main>
 <h1>RoadRisk IL: הגשת M3</h1>
@@ -594,6 +596,7 @@ def render(rep: dict, texts: dict | None = None) -> str:
 {_num(_i(n))} {_t("cell", "תאים")}, וב-{_num(_i(pos))} מהם ({_num(f'{rand:.1%}')}) הייתה לפחות תאונה קשה או קטלנית אחת.</p>
 {_answer(rep)}
 {_glossary(rep)}
+{map_section(risk_map, years)}
 
 <h2>1. שלושה מודלים מול ה-baseline והכלל, על ה-test ({year})</h2>
 <div class="box">
@@ -700,9 +703,14 @@ def main(argv: list[str] | None = None) -> None:
         print(f"30 rows: {rep['sample']}")
     texts = load_team_texts()
     DOCS.mkdir(parents=True, exist_ok=True)
-    (DOCS / "index.html").write_text(render(rep, texts), encoding="utf-8")
+    risk_map = load_map_data(MODELS / sev.BUNDLE_FILE)
+    (DOCS / "index.html").write_text(render(rep, texts, risk_map), encoding="utf-8")
     for w in text_warnings(rep, texts):
         print(f"WARNING: {w}")
+    if risk_map is None:
+        print("WARNING: no models/segment_centres.csv, the page has no map (python -m src.roadrisk_map)")
+    elif risk_map["missing"]:
+        print(f"WARNING: {risk_map['missing']} segments have no location and are not on the map")
     print("saved docs/index.html" + ("" if args.render_only else " and models/roadrisk_report.json"))
 
 
