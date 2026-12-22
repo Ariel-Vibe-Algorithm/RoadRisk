@@ -66,6 +66,7 @@ dl.terms{grid-template-columns:1fr;gap:2px}dl.terms dd{margin-bottom:8px}
 <dt id="g-seed">seed</dt><dd>מספר קבוע שקובע את ההגרלה, כך שכל הרצה מגרילה בדיוק את אותן שורות.</dd>
 </dl></details>
 
+
 <h2>1. שלושה מודלים מול ה-baseline והכלל, על ה-test (2024)</h2>
 <div class="box">
 <b>איך סופרים את שתי הטעויות:</b> כל שורה מסמנת את <span class="num">5%</span> התאים המסוכנים ביותר לפיה
@@ -97,7 +98,11 @@ PR-AUC תלוי בכמה האירוע נדיר, ותא עם תאונה קשה נ
 </div>
 
 <h2>2. המודל שבחרנו, ולמה</h2>
-<div class="todo"><b>להשלים (נועם):</b> סעיף 2, המודל שבחרנו ולמה, במילים שלנו. כותבים בקובץ <code>RoadRisk(New)/docs/m3/choice.md</code>.</div>
+<div class="team"><p><b>בחרנו במודל Random forest.</b></p>
+<p>המשימה: לדרג את כל המשבצות של 2024, כלומר קטע כביש, שעה וסוג יום, מהמסוכנת ביותר לבטוחה ביותר, בלי לראות את 2024 מראש. הכלל הפשוט נשען רק על מספר התאונות שהיו בקטע בשנים קודמות, מותאם לשעה ולסוג היום. המודל מוסיף עוד מידע: על כמה שנים של נתונים ההיסטוריה של הקטע נשענת, כמה מסוכן הכביש כולו ומה סוגו, ומה קרה בקטעים הסמוכים.</p>
+<p>כדי להשוות, בדקנו איזה חלק מהתאונות שקרו באמת ב-2024 הופיע בראש הדירוג. הציון הוא בין 0 ל-1, וגבוה יותר טוב: ניחוש אקראי מקבל 0.015, הכלל 0.092 והמודל 0.098.</p>
+<p>היתרון קטן, ולכן בדקנו שהוא לא מקרי. הגרלנו אלף פעמים קבוצות אחרות של קטעי כביש וחישבנו את ההפרש בכל פעם. ב-95% מההגרלות ההפרש יצא בין 0.002 ל-0.010 לטובת המודל, כך שהיתרון עקבי ולא תוצאה של מזל.</p>
+<p>בדקנו שלוש שיטות. את הבחירה ביניהן עשינו על נתוני 2023, ואת 2024 שמרנו למבחן הסופי ולא נגענו בה לפני כן. על 2023 ה-Random forest היה הטוב מבין השלוש. שיטה אחרת, Gradient boosting, קיבלה על 2024 ציון מעט גבוה יותר (0.099). אבל אם היינו מחליפים את המודל לפי תוצאת המבחן, המבחן היה מאבד את הערך שלו, וההבדל ממילא זניח.</p></div>
 <div class="box facts">
 <p class="facts-title">המספרים מאחורי הבחירה <span class="note">(מחושבים בקוד)</span></p>
 <ul>
@@ -139,7 +144,7 @@ PR-AUC תלוי בכמה האירוע נדיר, ותא עם תאונה קשה נ
 <tr><td class='c num'>11</td><td>כביש 1, ק"מ <span class='num'>48–50</span></td><td>א'–ה'</td><td class='num'>00:00–03:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.044</td><td class='c num'>0.060</td><td class='c num'>5.8%</td><td class='c'>כן</td><td><span class='v hit'>פגיעה</span></td></tr>
 <tr><td class='c num'>12</td><td>כביש 3415, ק"מ <span class='num'>6–8</span></td><td>שישי</td><td class='num'>21:00–24:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.000</td><td class='c num'>0.002</td><td class='c num'>0.2%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
 <tr><td class='c num'>13</td><td>כביש 20, ק"מ <span class='num'>18–20</span></td><td>א'–ה'</td><td class='num'>21:00–24:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.261</td><td class='c num'>0.315</td><td class='c num'>27.0%</td><td class='c'>כן</td><td><span class='v hit'>פגיעה</span></td></tr>
-<tr><td class='c num'>14</td><td>כביש 98, ק"מ <span class='num'>28–30</span></td><td>שישי</td><td class='num'>12:00–15:00</td><td class='c num'>52</td><td class='c num'><b>1</b></td><td class='c num'>0.000</td><td class='c num'>0.002</td><td class='c num'>0.2%</td><td class='c'>לא</td><td><span class='v miss'>החמצה</span></td></tr>
+<tr class="picked" id="picked-row"><td class='c num'>14</td><td>כביש 98, ק"מ <span class='num'>28–30</span></td><td>שישי</td><td class='num'>12:00–15:00</td><td class='c num'>52</td><td class='c num'><b>1</b></td><td class='c num'>0.000</td><td class='c num'>0.002</td><td class='c num'>0.2%</td><td class='c'>לא</td><td><span class='v miss'>החמצה</span> <span class="pill">השורה שבחרנו</span></td></tr>
 <tr><td class='c num'>15</td><td>כביש 444, ק"מ <span class='num'>34–36</span></td><td>שישי</td><td class='num'>21:00–24:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.014</td><td class='c num'>0.013</td><td class='c num'>1.3%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
 <tr><td class='c num'>16</td><td>כביש 90, ק"מ <span class='num'>394–396</span></td><td>שבת</td><td class='num'>00:00–03:00</td><td class='c num'>52</td><td class='c num'><b>0</b></td><td class='c num'>0.001</td><td class='c num'>0.001</td><td class='c num'>0.1%</td><td class='c'>לא</td><td><span class='v quiet'>שקט, ובצדק</span></td></tr>
 <tr><td class='c num'>17</td><td>כביש 334, ק"מ <span class='num'>24–26</span></td><td>א'–ה'</td><td class='num'>06:00–09:00</td><td class='c num'>262</td><td class='c num'><b>1</b></td><td class='c num'>0.021</td><td class='c num'>0.021</td><td class='c num'>2.1%</td><td class='c'>לא</td><td><span class='v miss'>החמצה</span></td></tr>
@@ -161,7 +166,8 @@ PR-AUC תלוי בכמה האירוע נדיר, ותא עם תאונה קשה נ
 <h2>4. ההסבר שלנו: 30 השורות מול המספר על כל ה-test</h2>
 <div class="todo"><b>להשלים (טל):</b> סעיף 4, מה רואים ב-30 השורות מול המספר על כל ה-test. כותבים בקובץ <code>RoadRisk(New)/docs/m3/explanation.md</code>.</div>
 <h3>שורה אחת שהמודל טעה בה</h3>
-<div class="todo"><b>להשלים (נועם):</b> שורה אחת מ-30 השורות שהמודל טעה בה, ולמה. כותבים בקובץ <code>RoadRisk(New)/docs/m3/error_row.md</code>.</div>
+<p class="note"><a href="#picked-row">שורה 14 בטבלה</a>: כביש 98, ק"מ <span class="num">28–30</span>, שישי, <span class="num">12:00–15:00</span>. תאונות בפועל: 1. המודל צפה <span class="num">0.002</span> תאונות בשנה, והתא לא סומן: החמצה.</p><div class="team"><p>בכביש 98 ברמת הגולן, בקטע של ק&quot;מ 28–30, הייתה ב-2024 תאונה קשה או קטלנית ביום שישי בין 12:00 ל-15:00. המודל העריך שבמשבצת הזו צפויות 0.002 תאונות בכל השנה, כמעט אפס, ולא סימן אותה כמסוכנת.</p>
+<p>לדעתנו הוא טעה כי לא היה לו עבר ללמוד ממנו: בתשע השנים הקודמות (2015–2023) לא נרשמה בקטע הזה אף תאונה קשה או קטלנית, בשום שעה ובשום יום. המודל לומד רק מהעבר, ולכן תאונה ראשונה במקום שהיה שקט עד אז היא בדיוק מה שהוא לא יכול לחזות.</p></div>
 <div class="box facts">
 <p class="facts-title">המספרים: 30 השורות מול כל ה-test <span class="note">(מחושבים בקוד)</span></p>
 <div class="wrap"><table class="facts-table">
