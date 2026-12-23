@@ -2,7 +2,7 @@ import json
 
 import pandas as pd
 
-from src.roadrisk_map import map_data, map_section
+from src.roadrisk_map import CENTRES_FILE, MISPLACED, fix_misplaced, map_data, map_section
 from src.roadrisk_report import render
 from tests.test_roadrisk_report import _report
 
@@ -33,3 +33,13 @@ def test_page_has_the_map_only_with_centres():
     centres = pd.DataFrame({"segment": ["1-0", "1-1"], "lat": [31.5, 31.6], "lon": [34.9, 35.0]})
     page = render(rep, risk_map=map_data(_cells(), centres, DAYS))
     assert 'id="risk-map"' in page and "leaflet" in page and "אין בנתונים נפח תנועה" in page
+
+
+def test_misplaced_segments_sit_next_to_their_road():
+    centres = pd.read_csv(CENTRES_FILE)
+    loc = centres.set_index("segment")
+    for seg in MISPLACED:
+        road, km = map(int, seg.split("-"))
+        step = (loc.loc[seg] - loc.loc[f"{road}-{km + 2}"]).abs()
+        assert step.max() < 0.03, seg                                      # about 3 km
+    pd.testing.assert_frame_equal(fix_misplaced(centres), centres)         # already fixed in the file
