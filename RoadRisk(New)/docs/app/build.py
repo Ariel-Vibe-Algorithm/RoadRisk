@@ -6,6 +6,7 @@ The forecasts are the saved severe-accident model's (predict_cells, the same num
 app.py). The page itself is docs/app/index.html, written by hand; it only reads data.json.
 """
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -21,8 +22,6 @@ from src.roadrisk_model import predict_cells  # noqa: E402
 from src.roadrisk_severe_model import BASELINE, BUNDLE_FILE, METRICS_FILE  # noqa: E402
 
 SCALE = 1e4
-# Centres that segment_centres.csv puts tens of km off their road: extrapolated from the next segments.
-MISPLACED = {90: [6, 4, 2, 0], 60: [0]}
 
 bundle = joblib.load(ROOT / "models" / BUNDLE_FILE)
 metrics = json.loads((ROOT / "models" / METRICS_FILE).read_text(encoding="utf-8"))
@@ -32,11 +31,6 @@ days = np.array([bundle["days_per_year"][d] for d in range(3)], dtype=float)
 
 centres = pd.read_csv(CENTRES_FILE)
 loc = {tuple(map(int, s.split("-"))): [la, lo] for s, la, lo in centres.itertuples(index=False)}
-for road, kms in MISPLACED.items():
-    for km in kms:
-        a, b = loc[road, km + 2], loc[road, km + 4]
-        loc[road, km] = [round(2 * a[0] - b[0], 4), round(2 * a[1] - b[1], 4)]
-
 per_day = cells["expected_per_year"].to_numpy() / days[cells["day_type"].to_numpy()]
 cells["i"] = cells["day_type"] * 8 + cells["block"]
 wide = cells.pivot_table(index=["segment", "road", "segment_start_km"], columns="i",
@@ -55,10 +49,16 @@ data = {
     "segments": segments, "basemap": json.loads((HERE / "basemap.json").read_text(encoding="utf-8")),
     "model": {"name": best, "test_year": metrics["test_year"], "chosen_on": metrics["chosen_on_validation"],
               "random": metrics["pr_auc_ceiling"]["random_guess"], "ci": metrics["pr_auc_gain_vs_baseline"]["ci95"],
-              "top5": test[best]["top5pct_share_of_accidents"], "per_year": metrics["accidents_per_year"],
+              "top5": test[best]["top5pct_share_of_accidents"], "top5_rule": test[BASELINE]["top5pct_share_of_accidents"], "per_year": metrics["accidents_per_year"],
               "ratio": test[best]["predicted_over_actual"],
               "table": [[names.get(n, n), t["pr_auc"], n == best] for n, t in test.items()]},
 }
 out = HERE / "data.json"
 out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 print(f"{out.name}: {len(segments)} segments, {out.stat().st_size / 1024:.0f} KB; edges {data['edges']}")
+
+# GitHub Pages serves docs/ in the repo root: https://ariel-vibe-algorithm.github.io/RoadRisk/app/
+PAGES = ROOT.parent / "docs" / "app"
+PAGES.mkdir(exist_ok=True)
+for name in ("index.html", "data.json", "logo.svg"):
+    shutil.copy(HERE / name, PAGES / name)
