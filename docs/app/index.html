@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>RoadRisk IL</title>
+<meta name="claude:search" content="A road-safety app over a dark live map of Israel. The start screen offers two choices: a driver, who gets one verdict for the road they are on right now and the next accident hotspot ahead, or an organisation, which gets the few places to focus on for a shift or a year. Frosted liquid-glass cards, small moving cars, Hebrew, right-to-left.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* One answer at a time, on glass over the night map. The verdict's colour is the only strong colour on the card. */
+:root{color-scheme:dark;--ink:#fff;--mute:#c6d0d8;--hot:#ff4d50;--mid:#ffb648;--low:#9cc3d6;--tint:22,29,35}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#1b2126;color:var(--ink);font:17px/1.45 Assistant,"Segoe UI",Arial,sans-serif;overflow:hidden}
+h1,h2{font-family:Rubik,Assistant,sans-serif;font-weight:700;margin:0;line-height:1.08;text-wrap:balance}
+p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+.n{direction:ltr;unicode-bidi:isolate;display:inline-block;font-variant-numeric:tabular-nums}
+.mute{color:var(--mute)}.small{font-size:15px}
+#stage{position:fixed;inset:0}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cars{touch-action:none;cursor:grab}#cars.over{cursor:pointer}#cars.drag{cursor:grabbing}
+/* liquid glass: blur + saturation, a bright rim, a sheen from above; the script adds edge refraction where the browser can */
+.glass{position:relative;background:linear-gradient(165deg,rgba(255,255,255,.15),rgba(255,255,255,.03) 42%),rgba(var(--tint),.56);backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);border-radius:28px;box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 1px 0 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(255,255,255,.1),inset 0 0 26px rgba(255,255,255,.05),0 18px 50px rgba(0,0,0,.38)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:rgba(var(--tint),.94)}}
+@media(prefers-reduced-transparency:reduce){.glass{background:rgb(var(--tint))!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pill{border-radius:99px;min-height:46px;padding:0 18px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:9px;background:rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);transition:background .2s,transform .2s}
+.pill:hover{background:rgba(255,255,255,.22)}.pill:active{transform:scale(.97)}
+.pill.main{background:#fff;color:#172027}.pill.main:hover{background:#e6edf1}
+.pill svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="lenses"></defs></svg>
+<div id="stage"><canvas id="base" aria-hidden="true"></canvas><canvas id="cars" role="img" aria-label="מפת ישראל עם הכבישים הבין-עירוניים, צבועים לפי מוקדי התאונות בשעה שנבחרה"></canvas></div>
+
+<style>
+#entry{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:26px;padding:24px 18px;overflow-y:auto;text-align:center;background:radial-gradient(ellipse at center,rgba(20,26,31,.62),rgba(20,26,31,.18) 75%)}
+.brand{display:flex;align-items:center;gap:11px;font:700 24px/1 Rubik,sans-serif}.brand img{width:46px;height:46px}.brand small{font-size:.62em;font-weight:500;color:var(--mute)}
+#entry h1{font-size:clamp(32px,5vw,50px)}
+.doors{display:grid;grid-template-columns:repeat(2,minmax(0,330px));gap:20px}
+.door{padding:26px 26px 24px;text-align:start;display:grid;gap:8px;align-content:start;transition:transform .35s cubic-bezier(.2,.9,.3,1.3)}
+.door:hover{transform:translateY(-5px) scale(1.012)}.door:active{transform:scale(.985)}
+.door svg{width:100%;height:112px;margin-bottom:8px}
+.door b{font:700 27px/1.1 Rubik,sans-serif}.door span{color:var(--mute)}
+@media(max-width:640px){.doors{grid-template-columns:minmax(0,1fr);gap:14px;width:100%}.door{grid-template-columns:104px minmax(0,1fr);column-gap:16px;padding:18px;align-items:center}.door svg{grid-row:1/3;height:92px;margin:0}.door b{font-size:23px;align-self:end}.door span{align-self:start}#entry{gap:20px}}
+</style>
+<main id="entry">
+  <div class="brand" dir="ltr"><img src="logo.svg" alt=""><span>RoadRisk <small>IL</small></span></div>
+  <h1>איפה כדאי עכשיו להוריד רגל מהגז?</h1>
+  <div class="doors">
+    <button type="button" class="door glass" id="goUser">
+      <svg viewBox="0 0 240 112" aria-hidden="true"><path d="M20 104 92 14h56l72 90z" fill="#12171b"/><path d="M120 18v12m0 12v16m0 14v24" stroke="#fff" stroke-width="5"/><path d="M20 104 92 14M220 104 148 14" stroke="#fff" stroke-width="3" opacity=".7"/><circle cx="120" cy="66" r="25" fill="#4aa3ff" opacity=".28"/><circle cx="120" cy="66" r="12" fill="#4aa3ff" stroke="#fff" stroke-width="4"/></svg>
+      <b>אני בדרך</b><span>לפי המיקום שלי: האם אני במוקד תאונות, ואיפה המוקד הבא</span></button>
+    <button type="button" class="door glass" id="goOrg">
+      <svg viewBox="0 0 240 112" aria-hidden="true"><path d="M8 88C60 84 66 40 118 44s60 44 114 18M70 6c6 40 28 60 24 102M176 4c-14 34-8 70 8 104" fill="none" stroke="#12171b" stroke-width="13"/><path d="M8 88C60 84 66 40 118 44s60 44 114 18M70 6c6 40 28 60 24 102M176 4c-14 34-8 70 8 104" fill="none" stroke="#fff" stroke-width="1.500" stroke-dasharray="7 8" opacity=".75"/><g font-family="Rubik,Arial" font-weight="700" font-size="17" text-anchor="middle" fill="#fff"><circle cx="82" cy="58" r="16" fill="#ff4d50" stroke="#fff" stroke-width="3"/><text x="82" y="64">1</text><circle cx="172" cy="66" r="16" fill="#ff4d50" stroke="#fff" stroke-width="3"/><text x="172" y="72">2</text><circle cx="122" cy="26" r="16" fill="#ff4d50" stroke="#fff" stroke-width="3"/><text x="122" y="32">3</text></g></svg>
+      <b>אני מארגון</b><span>משטרה, משרד התחבורה, רשויות: באילו מקומות להתמקד</span></button>
+  </div>
+  <p class="small mute" id="loading">טוען את המפה…</p>
+</main>
+
+<style>
+#card{position:fixed;top:24px;right:24px;width:min(420px,calc(100vw - 48px));max-height:calc(100dvh - 48px);display:flex;flex-direction:column;--v:var(--low)}
+#card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 70% at 100% 0,color-mix(in srgb,var(--v) 34%,transparent),transparent 62%);transition:opacity .4s}
+#body{padding:8px 26px 24px;overflow-y:auto;position:relative;z-index:1;scrollbar-width:thin}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 4px;position:relative;z-index:1}
+.bar button{min-height:44px;min-width:44px;padding:0 10px;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:6px}.bar button:hover{color:#fff}
+.bar img{width:32px;height:32px}
+.where{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-weight:600}
+.sh{color:#fff;border:2px solid #fff;border-radius:7px;font:700 17px/1 Rubik,sans-serif;min-width:40px;padding:5px 7px;display:inline-block;text-align:center;flex:none}
+.verdict{font:700 clamp(38px,5vw,50px)/1 Rubik,sans-serif;color:var(--v);margin-bottom:10px}
+.do{font-size:20px;font-weight:600;line-height:1.3}
+.gauge{height:12px;border-radius:9px;margin:20px 0 8px;position:relative;direction:rtl;background:linear-gradient(to left,#7fa9bd 0 33.300%,rgba(0,0,0,.35) 33.300% 33.800%,#ffb648 33.800% 66.300%,rgba(0,0,0,.35) 66.300% 66.800%,#ff4d50 66.800%)}
+.gauge i{position:absolute;top:-6px;width:24px;height:24px;margin-right:-12px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5);transition:right .6s cubic-bezier(.3,.9,.3,1)}
+.next{margin-top:18px;padding:14px 16px;border-radius:18px;background:rgba(0,0,0,.24);display:flex;gap:14px;align-items:center;width:100%;text-align:start}
+button.next:hover{background:rgba(0,0,0,.36)}
+.next b{flex:none;font:700 27px/1 Rubik,sans-serif;white-space:nowrap}
+.acts{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.acts .pill{flex:1 1 auto}
+.why{margin-top:14px;border-top:1px solid rgba(255,255,255,.18);padding-top:4px}
+.why li{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12)}.why ul{list-style:none;margin:0;padding:0}.why b{flex:none}
+.why p{margin-top:12px;font-size:15px;color:var(--mute)}
+.seg{display:flex;background:rgba(0,0,0,.26);border-radius:99px;padding:4px}
+.seg button{flex:1;min-height:42px;border-radius:99px;font-weight:600;color:var(--mute);padding:0 8px;white-space:nowrap;transition:background .2s}
+.seg button[aria-pressed=true]{background:#fff;color:#172027}
+.stack{display:grid;gap:9px;margin:14px 0 4px}
+.lab{font-weight:600;margin:18px 0 6px}
+.head{font:700 clamp(27px,3.400vw,34px)/1.120 Rubik,sans-serif;margin:16px 0 6px;text-wrap:balance}
+.places{list-style:none;margin:14px 0 0;padding:0}
+.places>li>button{width:100%;display:grid;grid-template-columns:30px auto minmax(0,1fr) auto;gap:11px;align-items:center;text-align:start;min-height:54px;border-bottom:1px solid rgba(255,255,255,.14);padding:0 4px}
+.places>li>button:hover{background:rgba(255,255,255,.07)}
+.num{width:30px;height:30px;border-radius:50%;background:var(--hot);display:grid;place-items:center;font:700 15px/1 Rubik,sans-serif}
+.places .x{padding:10px 12px;background:rgba(0,0,0,.24);border-radius:0 0 14px 14px;font-size:15px}
+.find input{width:100%;min-height:48px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.28);border-radius:99px;padding:0 18px;font-size:17px}.find input::placeholder{color:var(--mute)}
+.hits{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.hits .sh{min-height:44px;min-width:48px}
+.cols{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));direction:ltr;position:relative;margin-top:10px}
+.cols button{display:grid;grid-template-rows:46px 24px 24px;font-size:13px;color:var(--mute);position:relative}
+.cols b{align-self:end;justify-self:center;width:58%;border-radius:4px 4px 0 0;background:rgba(255,255,255,.42);transition:height .4s}.cols [aria-pressed=true] b{background:#fff}.cols [aria-pressed=true]{color:#fff;font-weight:700}
+.cols i{background:#0f1316}.cols span{align-self:end}
+.kar{position:absolute;top:47px;width:36px;height:19px;margin-left:-18px;transition:left .6s cubic-bezier(.4,.1,.2,1);pointer-events:none}
+.kar.back{transform:scaleX(-1)}
+#tools{position:fixed;left:24px;bottom:24px;display:grid;gap:4px;padding:5px;border-radius:99px}
+#tools button{width:46px;height:46px;border-radius:50%;display:grid;place-items:center}#tools button:hover{background:rgba(255,255,255,.16)}
+#tools svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#tools [aria-pressed=false]{opacity:.45}
+#key{position:fixed;left:92px;bottom:24px;border-radius:18px;padding:9px 15px;font-size:15px;display:flex;gap:15px}
+#key i{display:inline-block;width:18px;height:5px;border-radius:3px;margin-inline-end:6px;vertical-align:middle}
+@media(max-width:760px){
+#card{top:auto;bottom:10px;right:10px;left:10px;width:auto;max-height:60dvh}#body{padding:2px 18px 18px}.bar{padding:6px 10px 0}
+#tools{left:10px;top:10px;bottom:auto}#key{left:auto;right:10px;top:10px;bottom:auto;flex-direction:column;gap:2px;padding:8px 12px;font-size:14px}
+.verdict{font-size:37px}.do{font-size:18px}.next{margin-top:14px;padding:11px 14px}.gauge{margin:16px 0 6px}}
+</style>
+<section id="card" class="glass" hidden aria-live="polite"><div class="bar"><button type="button" id="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>כניסה</button><img src="logo.svg" alt="RoadRisk IL"></div><div id="body"></div></section>
+<div id="tools" class="glass" hidden>
+  <button type="button" id="zin" aria-label="הגדלה"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button type="button" id="zout" aria-label="הקטנה"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button type="button" id="home" aria-label="כל הארץ"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button type="button" id="carsBtn" aria-label="מכוניות על המפה, לקישוט"><svg viewBox="0 0 24 24"><path d="M3 16v-4l2.500-5h11L21 12v4H3z"/><circle cx="7.500" cy="16.500" r="2"/><circle cx="16.500" cy="16.500" r="2"/></svg></button>
+</div>
+<div id="key" class="glass" hidden><span><i style="background:#ff4d50"></i>מוקד</span><span><i style="background:#c98c4a"></i>מעל הממוצע</span><span><i style="background:#5b6972"></i>מתחת</span></div>
+
+<script>
+(async()=>{
+const $=id=>document.getElementById(id),still=matchMedia("(prefers-reduced-motion:reduce)");
+let D;try{D=await(await fetch("data.json")).json()}catch(e){$("loading").textContent="הנתונים לא נטענו. נסו לרענן את העמוד.";return}
+$("loading").hidden=true;
+
+/* ---------- data ---------- */
+const N=t=>`<span class="n">${t}</span>`,HOT=3,WORD=["לא מוקד","מעל הממוצע","מוקד תאונות"],VAR=["var(--low)","var(--mid)","var(--hot)"];
+const hrs=b=>`${String(3*b).padStart(2,"0")}:00–${String(3*b+3).padStart(2,"0")}:00`,DAY=["א'–ה'","שישי","שבת"];
+const KX=111.320*Math.cos(31.5*Math.PI/180),KY=110.900,px=lon=>(lon-35)*KX,py=lat=>(31.5-lat)*KY;
+const S=D.segments.map(([road,km,lat,lon,past,jun,v],i)=>({i,road,km,lat,lon,x:px(lon),y:py(lat),past,jun,v:v.map(a=>a/D.scale)}));
+S.forEach(s=>s.week=s.v.reduce((a,b)=>a+b,0));
+const roads=new Map();S.forEach(s=>{roads.has(s.road)||roads.set(s.road,[]);roads.get(s.road).push(s)});
+const rank=[...roads].map(([r,a])=>[r,a.reduce((t,s)=>t+s.week,0)]).sort((a,b)=>b[1]-a[1]).map(a=>a[0]);
+const chains=[];
+roads.forEach(a=>{let c=[a[0]];for(let i=1;i<a.length;i++){const p=a[i-1],s=a[i];
+  if(s.km-p.km<=14&&Math.hypot(s.x-p.x,s.y-p.y)<=Math.max(5,(s.km-p.km)*1.3)){p.next=s;s.prev=p;c.push(s)}else{chains.push(c);c=[s]}}chains.push(c)});
+const avg=[...Array(24)].map((_,i)=>S.reduce((t,s)=>t+s.v[i],0)/S.length);
+/* Shield colours as on the road: motorway blue, main road red, regional green, local black.
+   Motorway stretches: the known motorways; on roads 1, 4 and 5 only the motorway part (approximate ends). */
+const BLUE=new Set([2,6,20,431,471,531]);
+const shield=s=>BLUE.has(s.road)||s.road===1&&s.lon<35.2||s.road===4&&s.lat>31.8&&s.lat<32.19||s.road===5&&s.lon<34.98?"#1f62b5":s.road<100?"#c4202b":s.road<1000?"#14804a":"#15181a";
+const sh=(s,x="")=>`<span class="sh" style="background:${shield(s)}"${x}>${s.road}</span>`;
+
+const nowT=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jerusalem",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(a=>[a.type,a.value]));
+  return{day:p.weekday==="Fri"?1:p.weekday==="Sat"?2:0,block:Math.floor(+p.hour/3),txt:p.hour+":"+p.minute}};
+const t0=nowT();
+const st={mode:"entry",day:t0.day,block:t0.block,now:true,sel:null,how:"",off:0,dir:0,why:false,time:false,note:"",alts:[],cars:!still.matches,goal:"shift",shift:Math.floor(t0.block/2),count:5,open:-1,trust:false};
+const idx=()=>st.day*8+st.block,ratio=s=>st.mode==="org"?orgVal(s)/orgAvg:s.v[idx()]/avg[idx()];
+const lvl=s=>{const r=ratio(s);return r>=HOT?2:r>=1?1:0};
+/* the organisation's window: a 6-hour shift, or the whole year */
+let orgAvg=1;const orgVal=s=>st.goal==="year"?s.week:s.v[st.day*8+2*st.shift]+s.v[st.day*8+2*st.shift+1];
+
+/* ---------- map ---------- */
+const stage=$("stage"),base=$("base"),top=$("cars"),bc=base.getContext("2d"),tc=top.getContext("2d");
+let W=0,H=0,R=1,fit=1,V={x:0,y:0,k:1},OX=0,OY=0,fly=null,old=null,oldT=0,dirty=true,pins=[];
+const sx=x=>(x-V.x)*V.k+W/2+OX,sy=y=>(y-V.y)*V.k+H/2+OY;
+const homeV=()=>({x:px(35.02),y:py(31.42),k:fit});
+const clamp=()=>{V.k=Math.min(Math.max(V.k,fit*.8),70);V.x=Math.min(Math.max(V.x,-95),95);V.y=Math.min(Math.max(V.y,-225),235)};
+const poly=(c,rings)=>{c.beginPath();rings.forEach(r=>{r.forEach(([lo,la],i)=>c[i?"lineTo":"moveTo"](sx(px(lo)),sy(py(la))));c.closePath()})};
+const CITY=[["חיפה",32.794,34.989,-1],["טבריה",32.79,35.535,1],["נתניה",32.322,34.853,-1],["תל אביב",32.08,34.775,-1],["ירושלים",31.775,35.215,1],["אשדוד",31.802,34.65,-1],["באר שבע",31.252,34.791,-1],["מצפה רמון",30.61,34.801,-1],["אילת",29.555,34.952,1],["קריית שמונה",33.208,35.57,1]];
+const LIGHT=[0,.1,.55,.9,1,.7,.3,.08],light=()=>LIGHT[st.mode==="org"&&st.goal==="shift"?2*st.shift+1:st.block];
+const mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join()})`;
+const COL=["#5b6972","#c98c4a","#ff4d50"],WID=[1.2,1.9,3.8];
+function seg(c,s){const X=sx(s.x),Y=sy(s.y);
+  if(s.prev&&s.km-s.prev.km<3){c.moveTo((X+sx(s.prev.x))/2,(Y+sy(s.prev.y))/2);c.lineTo(X,Y)}else c.moveTo(X-.5,Y);
+  if(s.next&&s.next.km-s.km<3)c.lineTo((X+sx(s.next.x))/2,(Y+sy(s.next.y))/2);else c.lineTo(X+.5,Y)}
+function drawBase(){
+  const c=bc,L=light(),z=Math.min(Math.max(Math.sqrt(V.k/2.1),.8),3.2);
+  c.setTransform(R,0,0,R,0,0);c.fillStyle=mix([15,21,26],[29,41,49],L);c.fillRect(0,0,W,H);
+  poly(c,D.basemap.land);c.fillStyle=mix([28,34,39],[45,53,60],L);c.fill();c.strokeStyle=mix([58,69,78],[92,106,117],L);c.lineWidth=1;c.stroke();
+  poly(c,D.basemap.lakes);c.fillStyle=mix([15,21,26],[29,41,49],L);c.fill();c.stroke();
+  c.lineCap=c.lineJoin="round";
+  c.beginPath();S.forEach(s=>{if(s.next&&s.next.km-s.km>=3){c.moveTo(sx(s.x),sy(s.y));c.lineTo(sx(s.next.x),sy(s.next.y))}});c.strokeStyle="#5b697266";c.lineWidth=z;c.stroke();
+  if(st.sel&&st.mode==="user"){c.beginPath();roads.get(st.sel.road).forEach(s=>seg(c,s));c.strokeStyle="#ffffffc8";c.lineWidth=5*z+3;c.stroke();c.strokeStyle=mix([28,34,39],[45,53,60],L);c.lineWidth=5*z;c.stroke()}
+  const by=[[],[],[]];S.forEach(s=>{const X=sx(s.x),Y=sy(s.y);if(X>-90&&X<W+90&&Y>-90&&Y<H+90)by[lvl(s)].push(s)});
+  by.forEach((a,k)=>{c.beginPath();a.forEach(s=>seg(c,s));if(k>1){c.strokeStyle=COL[k]+"33";c.lineWidth=WID[k]*z*2.8;c.stroke()}c.strokeStyle=COL[k];c.lineWidth=WID[k]*z;c.stroke()});
+  if(st.mode==="entry")return;
+  c.font=`600 ${W<600?13:15}px Assistant,Arial`;c.textBaseline="middle";c.lineWidth=4;c.strokeStyle=mix([20,26,31],[36,46,54],L);c.fillStyle="#dfe5e9";
+  CITY.forEach(([t,la,lo,d])=>{const X=sx(px(lo))+d*(12+4*z),Y=sy(py(la));c.textAlign=d>0?"left":"right";c.strokeText(t,X,Y);c.fillText(t,X,Y)})}
+const fade=()=>{if(still.matches||!W)return;old=document.createElement("canvas");old.width=base.width;old.height=base.height;old.getContext("2d").drawImage(base,0,0);oldT=performance.now()};
+
+const lines=chains.map(c=>{let d=0;const p=c.map((s,i)=>{if(i)d+=Math.hypot(s.x-c[i-1].x,s.y-c[i-1].y);return[s.x,s.y,d,s]});return{p,len:d,road:c[0].road,size:c.length}});
+const paths=lines.filter(l=>l.size>9),total=paths.reduce((a,p)=>a+p.len,0);
+const shOrder=lines.filter(l=>l.size>2).sort((a,b)=>Math.max(2,String(a.road).length)-Math.max(2,String(b.road).length)||b.len-a.len);
+const pick=()=>{let r=Math.random()*total;for(const p of paths)if((r-=p.len)<0)return p;return paths[0]};
+const PAINT=["#e9edf0","#c9d0d6","#7fa6cf","#d8dde1","#9aa4ad"];
+const fleet=[...Array(80)].map((_,i)=>{const p=pick();return{p,d:Math.random()*p.len,dir:i%2?1:-1,v:.8+Math.random()*.5,c:PAINT[i%5]}});
+function at(p,d){const a=p.p;let l=0,h=a.length-1;while(h-l>1){const m=l+h>>1;a[m][2]<=d?l=m:h=m}
+  const A=a[l],B=a[h],t=B[2]>A[2]?(d-A[2])/(B[2]-A[2]):0;return[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,Math.atan2(B[1]-A[1],B[0]-A[0]),t<.5?A[3]:B[3]]}
+let shKey="",shAt=[];
+function shields(){
+  const k=V.k,sel=st.mode==="user"&&st.sel?st.sel.road:0,key=k.toFixed(2)+"|"+sel+"|"+(W<600);if(key===shKey)return shAt;shKey=key;shAt=[];
+  const box=[],free=(x,y,w,h)=>box.every(b=>Math.abs(b[0]-x)>(b[2]+w)/2+5||Math.abs(b[1]-y)>(b[3]+h)/2+5),z=Math.min(Math.max(Math.sqrt(k/2.1),.8),3.2);
+  CITY.forEach(([t,la,lo,d])=>{const w=t.length*8;box.push([px(lo)*k+d*(12+4*z+w/2),py(la)*k,w,18])});
+  [...shOrder].sort((a,b)=>(b.road===sel)-(a.road===sel)).forEach(c=>{const r=c.road,mine=r===sel,L=c.len*k,dg=String(r).length;
+    if(!mine&&L<[0,120,120,110,130][dg])return;
+    const big=dg<3,w=(big?13:11)+dg*(big?9:7.5),h=big?20:17,n=Math.max(1,Math.min(6,Math.round(L/300)));
+    for(let i=0;i<n;i++)for(const o of[.5,.35,.65,.2,.8]){const[x,y,,s]=at(c,c.len*(i+o)/n);if(free(x*k,y*k,w,h)){box.push([x*k,y*k,w,h]);shAt.push([x,y,w,h,r,shield(s),big]);break}}});
+  return shAt}
+function drawShields(c){c.textAlign="center";c.textBaseline="middle";
+  shields().forEach(([x,y,w,h,r,col,big])=>{const X=Math.round(sx(x)),Y=Math.round(sy(y));if(X<-30||X>W+30||Y<-20||Y>H+20)return;
+    c.beginPath();c.roundRect(X-w/2,Y-h/2,w,h,4);c.fillStyle=col;c.fill();c.lineWidth=1.5;c.strokeStyle="#fff";c.stroke();
+    c.font=`700 ${big?14:12}px Rubik,Arial`;c.fillStyle="#fff";c.fillText(r,X,Y+1)})}
+function carAt(c,X,Y,a,k,col,night){
+  c.save();c.translate(X,Y);c.rotate(a);c.scale(k,k);
+  if(night>.15){const g=c.createLinearGradient(5,0,30,0);g.addColorStop(0,`rgba(255,240,195,${.6*night})`);g.addColorStop(1,"rgba(255,240,195,0)");c.fillStyle=g;c.beginPath();c.moveTo(5,-2);c.lineTo(30,-9);c.lineTo(30,9);c.lineTo(5,2);c.fill()}
+  c.fillStyle="#0b0e10";c.beginPath();c.roundRect(-7,-4,14,8,2.5);c.fill();c.fillStyle=col;c.beginPath();c.roundRect(-6.3,-3.3,12.6,6.6,2);c.fill();
+  c.fillStyle="#1b2025";c.fillRect(1,-2.5,2.2,5);c.fillRect(-4.4,-2.3,1.5,4.6);c.fillStyle="#fff3cf";c.fillRect(5.3,-3,1.2,1.6);c.fillRect(5.3,1.4,1.2,1.6);
+  c.fillStyle="#ff4530";c.fillRect(-6.5,-3,1,1.6);c.fillRect(-6.5,1.4,1,1.6);c.restore()}
+/* numbered places; pushed apart when they would cover each other, with a line back to the spot */
+function drawPins(c){const P=pins.map((p,i)=>({X:sx(p.x),Y:sy(p.y),i}));P.forEach(p=>{p.x=p.X;p.y=p.Y-24});
+  for(let n=0;n<60;n++)P.forEach((a,i)=>P.forEach((b,j)=>{if(j<=i)return;const dx=b.x-a.x||.1,dy=b.y-a.y||.1,d=Math.hypot(dx,dy),m=(38-d)/2;if(m>0){a.x-=dx/d*m;a.y-=dy/d*m;b.x+=dx/d*m;b.y+=dy/d*m}}));
+  c.textAlign="center";c.textBaseline="middle";c.strokeStyle="#fff";
+  P.forEach(p=>{c.lineWidth=2;c.beginPath();c.moveTo(p.X,p.Y);c.lineTo(p.x,p.y);c.stroke();c.fillStyle="#fff";c.beginPath();c.arc(p.X,p.Y,3.5,0,7);c.fill()});
+  P.forEach(p=>{const on=p.i===st.open;c.beginPath();c.arc(p.x,p.y,on?19:16,0,7);c.fillStyle=on?"#fff":"#e02f36";c.fill();c.lineWidth=2.5;c.stroke();c.font="700 16px Rubik,Arial";c.fillStyle=on?"#c4202b":"#fff";c.fillText(p.i+1,p.x,p.y+1);pins[p.i].sx=p.x;pins[p.i].sy=p.y})}
+function drawTop(dt,now){
+  const c=tc,night=1-light();c.setTransform(R,0,0,R,0,0);c.clearRect(0,0,W,H);
+  if(old){const t=(now-oldT)/420;if(t<1){c.globalAlpha=1-t;c.drawImage(old,0,0,W,H);c.globalAlpha=1}else old=null}
+  if(st.cars){const near=V.k>7,step=dt*(near?26:13)/V.k;
+    fleet.slice(0,W<600?36:80).forEach(f=>{if(!still.matches)f.d+=f.dir*f.v*step;
+      if(f.d<0||f.d>f.p.len){f.p=pick();f.dir=Math.random()<.5?1:-1;f.d=f.dir>0?0:f.p.len}
+      let[x,y,a]=at(f.p,f.d);if(f.dir<0)a+=Math.PI;const k=near?Math.min(V.k/12,1.5):1,o=near?3.6*k:1.5,X=sx(x)-Math.sin(a)*o,Y=sy(y)+Math.cos(a)*o;
+      if(X<-40||X>W+40||Y<-40||Y>H+40)return;
+      if(near)carAt(c,X,Y,a,k,f.c,night);
+      else{const l=9,g=c.createLinearGradient(X,Y,X-Math.cos(a)*l,Y-Math.sin(a)*l);g.addColorStop(0,"#fff6da");g.addColorStop(1,"rgba(255,246,218,0)");c.lineWidth=1.8;c.strokeStyle=g;c.beginPath();c.moveTo(X,Y);c.lineTo(X-Math.cos(a)*l,Y-Math.sin(a)*l);c.stroke();c.fillStyle="#fffaf0";c.beginPath();c.arc(X,Y,1.7,0,7);c.fill()}})}
+  if(st.mode==="entry")return;
+  drawShields(c);if(st.mode==="org")return drawPins(c);
+  if(drive)return carAt(c,sx(drive.x),sy(drive.y),drive.a,2.2,"#ffffff",Math.max(night,.5));
+  const m=st.me||st.sel;if(!m)return;const X=sx(m.x),Y=sy(m.y),q=still.matches?.3:now/1800%1,col=st.me?"#4aa3ff":"#fff";
+  c.globalAlpha=(1-q)*.8;c.fillStyle=col;c.beginPath();c.arc(X,Y,11+q*30,0,7);c.fill();c.globalAlpha=1;
+  c.fillStyle="#fff";c.beginPath();c.arc(X,Y,11,0,7);c.fill();c.fillStyle=st.me?"#1f7fe8":COL[lvl(st.sel)];c.beginPath();c.arc(X,Y,7.500,0,7);c.fill()}
+
+const flyTo=(to,ms=900)=>{if(still.matches){V={...to};clamp();dirty=true;return}fly={a:{...V},b:to,t:performance.now(),ms}};
+let last=performance.now(),drift=0;
+function frame(now){const dt=Math.min((now-last)/1000,.1);last=now;
+  if(fly){const t=Math.min((now-fly.t)/fly.ms,1),e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,{a,b}=fly;V.k=a.k*Math.pow(b.k/a.k,e);V.x=a.x+(b.x-a.x)*e;V.y=a.y+(b.y-a.y)*e;clamp();dirty=true;if(t>=1)fly=null}
+  else if(st.mode==="entry"&&!still.matches){drift+=dt;V={x:-10+7*Math.sin(drift/19),y:-45+34*Math.sin(drift/31),k:fit*2.6};dirty=true}
+  if(drive)driveStep(dt);
+  if(dirty&&W){drawBase();dirty=false}
+  if(W)drawTop(dt,now);requestAnimationFrame(frame)}
+function place(){const ph=W<=760,c=$("card");if(st.mode==="entry"){OX=OY=0}else if(ph){OX=0;OY=-c.offsetHeight/2}else{OX=-(c.offsetWidth+24)/2;OY=0}
+  const w=ph?W:W+2*OX,h=ph?H+2*OY:H;fit=Math.max(Math.min(h/440,w/170),.6);dirty=true}
+function size(){const w=innerWidth,h=innerHeight;if(!w||!h)return;const first=!W;W=w;H=h;R=Math.min(devicePixelRatio||1,2);[base,top].forEach(c=>{c.width=W*R;c.height=H*R});place();if(first)V=homeV();clamp()}
+const distTo=(x,y,s)=>{let b=Math.hypot(s.x-x,s.y-y);const p=s.next;if(p){const dx=p.x-s.x,dy=p.y-s.y,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((x-s.x)*dx+(y-s.y)*dy)/L)):0;b=Math.hypot(s.x+dx*t-x,s.y+dy*t-y);if(t>.5)return[b,p]}return[b,s]};
+/* the nearest roads to a point, closest first: [km away, segment] */
+function nearest(x,y){const m=new Map();S.forEach(s=>{if(Math.abs(s.x-x)>40||Math.abs(s.y-y)>40)return;const r=distTo(x,y,s),o=m.get(s.road);if(!o||r[0]<o[0])m.set(s.road,r)});return[...m.values()].sort((a,b)=>a[0]-b[0])}
+const zoom=(f,X=W/2+OX,Y=H/2+OY)=>{const wx=(X-W/2-OX)/V.k+V.x,wy=(Y-H/2-OY)/V.k+V.y,k=Math.min(Math.max(V.k*f,fit*.8),70);fly=null;V={k,x:wx-(X-W/2-OX)/k,y:wy-(Y-H/2-OY)/k};clamp();dirty=true};
+const pt=new Map();let moved=0,pinch=0;
+top.addEventListener("pointerdown",e=>{if(st.mode==="entry")return;top.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pinch=0});
+top.addEventListener("pointermove",e=>{const p=[e.clientX,e.clientY],q=pt.get(e.pointerId);if(!q)return;
+  moved+=Math.hypot(p[0]-q[0],p[1]-q[1]);
+  if(pt.size===1&&moved>6){if(drive)stop();fly=null;top.classList.add("drag");V.x-=(p[0]-q[0])/V.k;V.y-=(p[1]-q[1])/V.k;clamp();dirty=true}
+  pt.set(e.pointerId,p);
+  if(pt.size===2){const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(d/pinch,(a[0]+b[0])/2,(a[1]+b[1])/2);pinch=d;moved=99}});
+const up=e=>{const p=pt.get(e.pointerId);pt.delete(e.pointerId);pinch=0;top.classList.remove("drag");if(e.type!=="pointerup"||!p||moved>8)return;
+  if(st.mode==="org"){const i=pins.findIndex(q=>Math.hypot(q.sx-p[0],q.sy-p[1])<22);if(i>=0)openPlace(i);return}
+  const x=(p[0]-W/2-OX)/V.k+V.x,y=(p[1]-H/2-OY)/V.k+V.y,l=nearest(x,y);if(l.length&&l[0][0]*V.k<34){stop();unwatch();show(l[0][1],"pick")}};
+top.addEventListener("pointerup",up);top.addEventListener("pointercancel",up);
+top.addEventListener("wheel",e=>{if(st.mode==="entry")return;e.preventDefault();if(drive)stop();zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX,e.clientY)},{passive:false});
+$("zin").onclick=()=>flyTo({x:V.x,y:V.y,k:V.k*1.8},300);$("zout").onclick=()=>flyTo({x:V.x,y:V.y,k:V.k/1.8},300);
+$("home").onclick=()=>{if(drive)stop();flyTo(homeV())};
+$("carsBtn").onclick=()=>{st.cars=!st.cars;$("carsBtn").setAttribute("aria-pressed",st.cars)};$("carsBtn").setAttribute("aria-pressed",st.cars);
+
+/* ---------- driver ---------- */
+let watch=null,lastKm=null,lastRoad=null;
+const unwatch=()=>{if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;st.me=null};
+function locate(){unwatch();stop();st.sel=null;st.how="wait";st.note="";st.dir=0;render();
+  if(!navigator.geolocation)return noLoc();let got=false;
+  const bail=setTimeout(()=>got||noLoc(),12000);
+  watch=navigator.geolocation.watchPosition(p=>{clearTimeout(bail);const first=!got;got=true;const{latitude:la,longitude:lo,accuracy:ac}=p.coords,x=px(lo),y=py(la);
+    if(la<29.3||la>33.5||lo<34.1||lo>36){unwatch();st.note="המיקום שלכם מחוץ לאזור המפה.";return noLoc()}
+    st.me={x,y};const l=nearest(x,y);if(!l.length)return noLoc();
+    const keep=st.sel&&l.find(a=>a[1].road===st.sel.road&&a[0]<.6),b=keep||l[0];
+    if(lastRoad===b[1].road&&lastKm!=null&&b[1].km!==lastKm)st.dir=Math.sign(b[1].km-lastKm);
+    lastRoad=b[1].road;lastKm=b[1].km;st.off=b[0];st.rough=ac>1500;st.alts=l.filter(a=>a[1].road!==b[1].road&&a[0]<b[0]+2.5).slice(0,3).map(a=>a[1]);
+    show(b[1],"gps",first)},()=>{clearTimeout(bail);if(!got)noLoc()},{enableHighAccuracy:true,maximumAge:5000,timeout:11000})}
+function noLoc(){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;st.me=null;if(st.mode!=="user"||st.sel)return;st.how="none";render();flyTo(homeV())}
+function show(s,how,move=true){if(how!=="gps"){st.me=null;st.alts=[];st.dir=0}st.sel=s;st.how=how;render();if(move){const m=st.me||s;flyTo({x:m.x,y:m.y,k:Math.max(V.k,fit*4.5,9)})}}
+/* the next hotspot on this road, ahead when we know the direction, otherwise the closest one either way */
+function nextHot(s){const a=roads.get(s.road),i=a.indexOf(s);let best=null;
+  for(const d of st.dir?[st.dir]:[1,-1]){let j=i;while(a[j]&&lvl(a[j])===2)j+=d;if(!a[j])continue;while(a[j]&&lvl(a[j])<2)j+=d;if(a[j]){const g=Math.abs(a[j].km-s.km);if(!best||g<best[0])best=[g,a[j]]}}return best}
+let drive=null;
+function startDrive(){const s=st.sel,a=roads.get(s?s.road:4);let i=s?a.indexOf(s):a.findIndex(q=>q.km>=70);if(i>a.length-6)i=0;if(a.length<4)return;
+  unwatch();st.dir=1;st.time=st.why=false;st.alts=[];drive={road:a,p:i,end:Math.min(a.length-1,i+45),x:a[i].x,y:a[i].y,a:0,first:true};st.sel=a[i];st.how="drive";render();fly=null;flyTo({x:a[i].x,y:a[i].y,k:Math.max(fit*4.5,11)},600)}
+function driveStep(dt){const g=drive,a=g.road;if(fly)return;g.p+=dt*.75;const i=Math.min(Math.floor(g.p),g.end);
+  if(i>=g.end){stop();return}
+  const A=a[i],B=a[i+1],t=g.p-i;g.x=A.x+(B.x-A.x)*t;g.y=A.y+(B.y-A.y)*t;
+  if(Math.hypot(B.x-A.x,B.y-A.y)>.2){let d=Math.atan2(B.y-A.y,B.x-A.x)-g.a;d=Math.atan2(Math.sin(d),Math.cos(d));g.a+=g.first?d:d*Math.min(1,dt*6);g.first=false}
+  const e=Math.min(1,dt*4);V.x+=(g.x-V.x)*e;V.y+=(g.y-V.y)*e;clamp();dirty=true;
+  const c=t<.5?A:B;if(st.sel!==c){st.sel=c;render()}}
+function stop(){if(!drive)return;drive=null;st.how="pick";st.dir=0;dirty=true;if(st.mode==="user")render()}
+
+const CAR='<svg viewBox="0 0 46 24" width="100%" height="100%"><path d="M3 17v-5q0-2 2-2.400l6-1L16 3.500Q17 2 19 2h9q2 0 3.200 1.300L36 8.500l6 1.400q2 .5 2 2.600V17q0 1-1 1H4q-1 0-1-1z" fill="#fff" stroke="#14191d" stroke-width="1.500"/><path d="M14 8.500 18 4.600h5v3.900zM25 4.600h3.500L32 8.500h-7z" fill="#1b2025"/><circle cx="12" cy="18" r="4.500"/><circle cx="35" cy="18" r="4.500"/></svg>';
+const I={play:'<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>',stop:'<svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z" fill="currentColor"/></svg>',pin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',copy:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5q0-1 1-1h9"/></svg>'};
+const seg3=(attr,opts,on)=>`<div class="seg" role="group">${opts.map(([v,t])=>`<button type="button" data-${attr}="${v}" aria-pressed="${v===on}">${t}</button>`).join("")}</div>`;
+let karB=null;
+const FIND='<div class="find"><input id="q" inputmode="numeric" autocomplete="off" placeholder="או מספר כביש" aria-label="חיפוש לפי מספר כביש"><div class="hits" id="hits"></div></div>';
+function hits(){const e=$("hits");if(!e)return;const q=$("q").value.replace(/\D/g,""),l=q?[...roads.keys()].filter(r=>String(r).startsWith(q)).sort((a,b)=>String(a).length-String(b).length||a-b).slice(0,10):[];
+  e.innerHTML=l.map(r=>`<button type="button" data-road="${r}" class="sh" style="background:${shield(roads.get(r)[0])}" aria-label="כביש ${r}">${r}</button>`).join("")||(q?'<span class="mute">אין כביש כזה בנתונים.</span>':"")}
+function renderUser(){const b=$("body"),s=st.sel;
+  if(!s){$("card").style.setProperty("--v","var(--low)");
+    b.innerHTML=st.how==="wait"?`<h1 class="head">מאתר אתכם…</h1><p class="mute">אשרו לדפדפן להשתמש במיקום. הוא נשאר במכשיר שלכם ולא נשלח לשום מקום.</p>`:
+    `<h1 class="head">איפה אתם?</h1><p class="mute">${st.note||"לא קיבלנו את המיקום שלכם."} לחצו על הכביש שלכם במפה.</p><div style="margin-top:14px">${FIND}</div><div class="acts"><button type="button" class="pill main" data-a="drive">${I.play}נסיעה לדוגמה</button><button type="button" class="pill" data-a="locate">${I.pin}נסו שוב</button></div>`;return}
+  const l=lvl(s),r=ratio(s),n=nextHot(s),c=nowT(),v=s.v[idx()];
+  $("card").style.setProperty("--v",VAR[l]);
+  const at=st.how==="gps"?(st.off>1?`הכביש הקרוב אליכם, במרחק ${N(st.off.toFixed(1))} ק"מ`:"אתם כאן"):st.how==="drive"?"נסיעה לדוגמה":"המקום שבחרתם";
+  const DO=[`פחות תאונות קשות מקטע ממוצע. נוסעים כרגיל, בזהירות.`,`יש כאן יותר תאונות קשות מהרגיל. שימו לב לדרך.`,`האטו ושמרו מרחק.`][l];
+  const pos=r<1?r*33.3:r<HOT?33.3+33.3*Math.log(r)/Math.log(HOT):Math.min(97,66.6+33.4*Math.log(r/HOT)/Math.log(4));
+  const g=r>=1?`פי ${N((Math.floor(r*10)/10).toFixed(1))} תאונות קשות מקטע ממוצע בשעה הזו`:`קטע ממוצע בשעה הזו = האמצע של הסרגל`;
+  const nx=!n?"":l===2&&st.dir?`<div class="next"><b>${N(n[0])} ק"מ</b><span>עד המוקד שאחריו, ב${"ק\"מ"} ${N(n[1].km)}</span></div>`:`<button type="button" class="next" data-seg="${n[1].i}"><b>${N(n[0])} ק"מ</b><span>${st.dir?"המוקד הבא לפניכם":l===2?"עד המוקד הסמוך":"המוקד הקרוב ביותר"}, כביש ${s.road} ק"מ ${N(n[1].km)}</span></button>`;
+  b.innerHTML=`<div class="where">${sh(s)}<span>${at}<br><span class="small mute">ק"מ ${N(s.km+"–"+(s.km+2))}${st.rough&&st.how==="gps"?", מיקום משוער":""}</span></span></div>
+  <h1 class="verdict">${WORD[l]}</h1><p class="do">${DO}</p>
+  <div class="gauge" aria-hidden="true"><i style="right:${pos}%"></i></div><p class="small mute">${r>=1?g:"פחות מקטע ממוצע בשעה הזו"}</p>${nx||`<div class="next"><span>אין מוקד ${st.dir?"בהמשך":""} בכביש הזה בשעה הזו.</span></div>`}
+  ${st.alts.length&&!drive?`<p class="small mute" style="margin:14px 0 6px">כביש אחר?</p><div class="hits" style="margin:0">${st.alts.map(a=>`<button type="button" data-seg="${a.i}" class="sh" style="background:${shield(a)}">${a.road}</button>`).join("")}</div>`:""}
+  <div class="acts">${drive?`<button type="button" class="pill main" data-a="stop">${I.stop}עצירה</button>`:`<button type="button" class="pill" data-a="time" aria-expanded="${st.time}">${I.clock}${st.now?`עכשיו ${N(c.txt)}`:`${DAY[st.day]} ${N(hrs(st.block))}`}</button><button type="button" class="pill" data-a="why" aria-expanded="${st.why}">למה?</button>${st.how==="gps"?"":`<button type="button" class="pill" data-a="locate">${I.pin}המיקום שלי</button>`}<button type="button" class="pill" data-a="drive">${I.play}נסיעה מכאן</button>`}</div>
+  ${st.time&&!drive?`<div class="stack">${seg3("day",[[0,DAY[0]],[1,DAY[1]],[2,DAY[2]]],st.day)}<div class="cols" role="group" aria-label="שעות">${s.v.slice(st.day*8,st.day*8+8).map((x,i,a)=>`<button type="button" data-block="${i}" aria-pressed="${i===st.block}" aria-label="${hrs(i)}"><b style="height:${Math.max(6,96*x/Math.max(...a))}%"></b><i></i><span>${3*i}–${3*i+3}</span></button>`).join("")}<div class="kar${karB!=null&&karB>st.block?" back":""}" style="left:${((karB??st.block)+.5)*12.5}%">${CAR}</div></div>${st.now?"":`<button type="button" class="pill" data-a="now">חזרה לעכשיו</button>`}</div>`:""}
+  ${st.why&&!drive?`<div class="why"><ul><li><span>תאונות קשות וקטלניות כאן, ${N(D.years.join("–"))}</span><b>${N(s.past)}</b></li>${s.past?`<li><span>מתוכן בצומת</span><b>${N(s.jun+"%")}</b></li>`:""}<li><span>צפוי בשנה, ${DAY[st.day]} ${N(hrs(st.block))}</span><b>${N(v.toFixed(3))}</b></li><li><span>קטע ממוצע, באותן שעות</span><b>${N(avg[idx()].toFixed(3))}</b></li></ul><p>"מוקד" הוא קטע של 2 ק"מ שבו המודל צופה לפחות פי ${HOT} תאונות קשות מקטע ממוצע באותן שעות. זה לא הסיכון האישי שלכם: אין לנו נתוני נפח תנועה, ובכביש עמוס יש יותר תאונות.</p></div>`:""}`;
+  const k=b.querySelector(".kar");if(k&&karB!==st.block)requestAnimationFrame(()=>requestAnimationFrame(()=>{k.style.left=(st.block+.5)*12.5+"%"}));if(st.time)karB=st.block}
+
+/* ---------- organisation ---------- */
+const SHIFT=["לילה","בוקר","צהריים","ערב"],SH_H=["00–06","06–12","12–18","18–24"];
+/* places: the strongest stretches of up to 6 km (3 neighbouring segments), none within 5 km of another */
+function places(n){const w=[];chains.forEach(c=>c.forEach((s,i)=>{const g=[s];while(g.length<3&&c[i+g.length]&&c[i+g.length].km===g[g.length-1].km+2)g.push(c[i+g.length]);const m=g[Math.floor(g.length/2)];w.push({g,v:g.reduce((t,q)=>t+orgVal(q),0),x:m.x,y:m.y,road:s.road,from:g[0].km,to:g[g.length-1].km+2,s:m})}));
+  w.sort((a,b)=>b.v-a.v);const out=[];for(const p of w){if(out.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>5&&!q.g.some(z=>p.g.includes(z))))out.push(p);if(out.length===n)break}return out}
+const listText=()=>`RoadRisk IL, ${st.goal==="year"?"כל השנה":DAY[st.day]+" "+SHIFT[st.shift]+" "+SH_H[st.shift]}\n`+pins.map((p,i)=>`${i+1}. כביש ${p.road}, ק"מ ${p.from}-${p.to}`).join("\n");
+function renderOrg(){const all=S.reduce((t,s)=>t+orgVal(s),0);orgAvg=all/S.length;pins=places(st.count);
+  const sum=pins.reduce((t,p)=>t+p.v,0),km=pins.reduce((t,p)=>t+p.to-p.from,0),share=100*sum/all,road=100*km/(2*S.length),M=D.model;
+  $("card").style.setProperty("--v","var(--hot)");
+  $("body").innerHTML=`${seg3("goal",[["shift","לאן לשלוח ניידות"],["year","איפה לתקן כביש"]],st.goal)}
+  ${st.goal==="shift"?`<div class="stack">${seg3("day",[[0,DAY[0]],[1,DAY[1]],[2,DAY[2]]],st.day)}${seg3("shift",SHIFT.map((t,i)=>[i,t]),st.shift)}</div>`:""}
+  <h1 class="head">${st.goal==="shift"?"התחילו מכביש":"תקנו קודם את כביש"} ${pins[0].road}, ק"מ ${N(pins[0].from+"–"+pins[0].to)}</h1>
+  <p class="mute">${st.goal==="shift"?`${DAY[st.day]}, ${N(SH_H[st.shift])}. `:""}${st.count} המקומות ברשימה הם ${N(road.toFixed(1)+"%")} מהכבישים, ו-${N(share.toFixed(0)+"%")} מהתאונות הקשות הצפויות.</p>
+  <ol class="places">${pins.map((p,i)=>`<li><button type="button" data-place="${i}" aria-expanded="${i===st.open}"><span class="num">${i+1}</span>${sh(p.s)}<span>ק"מ ${N(p.from+"–"+p.to)}</span><b>פי ${N((p.v/p.g.length/orgAvg).toFixed(0))}</b></button>${i===st.open?`<div class="x">${N(p.v.toFixed(1))} תאונות קשות צפויות בשנה${st.goal==="shift"?" במשמרת הזו":""}. ב-${N(D.years.join("–"))} היו כאן ${N(p.g.reduce((t,s)=>t+s.past,0))}, בכל השעות.</div>`:""}</li>`).join("")}</ol>
+  <p class="small mute" style="margin-top:8px">פי כמה תאונות קשות צפויות, לעומת קטע ממוצע ${st.goal==="shift"?"באותה משמרת":"בשנה"}.</p>
+  <p class="lab">כמה מקומות אפשר לכסות?</p>${seg3("count",[[3,"3"],[5,"5"],[10,"10"]],st.count)}
+  <div class="acts"><button type="button" class="pill main" data-a="copy">${I.copy}העתקת הרשימה</button><button type="button" class="pill" data-a="trust" aria-expanded="${st.trust}">אפשר לסמוך על זה?</button></div>
+  ${st.trust?`<div class="why"><ul><li><span>5% מהמקומות והשעות שהמודל סימן הכילו, ב-${M.test_year}</span><b>${N(Math.round(100*M.top5)+"%")}</b></li><li><span>אותו מבחן, לפי ספירת תאונות עבר בלבד</span><b>${N(Math.round(100*M.top5_rule)+"%")}</b></li></ul><p>המספרים הם אחוז מהתאונות הקשות של ${M.test_year}, שנה שהמודל לא ראה. כלומר המוקדים אמיתיים, אבל בבחירת המוקדים המודל לא טוב מספירה פשוטה. אין בנתונים נפח תנועה, עבודות או מזג אוויר, ולכן הרשימה היא נקודת התחלה ולא תחליף לשיקול דעת בשטח.</p></div>`:""}`}
+function frameOrg(){const xs=pins.map(p=>p.x),ys=pins.map(p=>p.y),ph=W<=760,w=(ph?W:W+2*OX)-130,h=(ph?H+2*OY:H)-130;
+  flyTo({x:(Math.min(...xs)+Math.max(...xs))/2,y:(Math.min(...ys)+Math.max(...ys))/2,k:Math.max(fit,Math.min(w/(Math.max(...xs)-Math.min(...xs)+4),h/(Math.max(...ys)-Math.min(...ys)+4),14))})}
+function openPlace(i){st.open=st.open===i?-1:i;render();const p=pins[i];st.open<0?frameOrg():flyTo({x:p.x,y:p.y,k:Math.max(fit*4,12)})}
+
+/* ---------- wiring ---------- */
+let mode="";
+function render(){const e=st.mode==="entry";$("entry").hidden=!e;["card","tools","key"].forEach(i=>$(i).hidden=e);
+  if(!e){const y=$("body").scrollTop,f=document.activeElement&&document.activeElement.closest("#body")?[...$("body").querySelectorAll("button")].indexOf(document.activeElement):-1;
+    st.mode==="user"?renderUser():renderOrg();hits();if(mode===st.mode){$("body").scrollTop=y;if(f>=0)$("body").querySelectorAll("button")[f]?.focus({preventScroll:true})}}
+  mode=st.mode;place();dirty=true}
+function go(m){stop();unwatch();st.mode=m;st.open=-1;st.sel=null;if(m==="entry"){fly=null}else{const t=nowT();st.now=true;st.day=t.day;st.block=t.block;st.shift=Math.floor(t.block/2)}render();if(m==="org")frameOrg();if(m==="user"){V=homeV();locate()}}
+$("goUser").onclick=()=>go("user");$("goOrg").onclick=()=>go("org");$("back").onclick=()=>go("entry");
+$("body").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.seg){const s=S[+d.seg],g=st.how==="gps"&&st.alts.includes(s);if(drive)stop();if(g){st.sel=s;lastRoad=s.road;lastKm=s.km;st.alts=[];render()}else{unwatch();show(s,"pick")}}
+  else if(d.road){const a=roads.get(+d.road);show(a.reduce((m,s)=>s.v[idx()]>m.v[idx()]?s:m),"pick")}
+  else if(d.place)openPlace(+d.place);
+  else if(d.day){fade();st.day=+d.day;st.now=false;st.open=-1;render();if(st.mode==="org")frameOrg()}
+  else if(d.block){fade();st.block=+d.block;st.now=false;render()}
+  else if(d.shift){fade();st.shift=+d.shift;st.open=-1;render();frameOrg()}
+  else if(d.goal){fade();st.goal=d.goal;st.open=-1;render();frameOrg()}
+  else if(d.count){st.count=+d.count;st.open=-1;render();frameOrg()}
+  else if(d.a==="locate")locate();else if(d.a==="drive")startDrive();else if(d.a==="stop")stop();
+  else if(d.a==="now"){const t=nowT();fade();st.now=true;st.day=t.day;st.block=t.block;render()}
+  else if(d.a==="copy"){const t=listText(),ok=()=>{b.lastChild.textContent="הועתק"};navigator.clipboard?.writeText(t).then(ok,()=>{b.lastChild.textContent="ההעתקה נחסמה"})}
+  else{st[d.a]=!st[d.a];if(d.a==="time"&&st.time){st.why=false;karB=st.block}if(d.a==="why"&&st.why)st.time=false;render()}});
+$("body").addEventListener("input",hits);
+$("body").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="q"){const h=$("hits").querySelector("button");h&&h.click()}});
+setInterval(()=>{if(!st.now||st.mode!=="user"||drive)return;const t=nowT();if(t.day!==st.day||t.block!==st.block)fade();st.day=t.day;st.block=t.block;if(!st.time)render()},30000);
+addEventListener("resize",size);new ResizeObserver(()=>{place()}).observe($("card"));
+document.fonts&&document.fonts.ready.then(()=>dirty=true);
+
+/* edge refraction, only where backdrop-filter takes an SVG filter (desktop Chromium) */
+if(/Chrome\//.test(navigator.userAgent)&&matchMedia("(hover:hover) and (pointer:fine)").matches&&!matchMedia("(prefers-reduced-transparency:reduce)").matches){
+  let id=0;const lens=el=>{const n="lens"+id++;let tm;
+    new ResizeObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{const w=el.offsetWidth,h=el.offsetHeight;if(!w||!h)return;
+      const q=2,cw=Math.ceil(w/q),ch=Math.ceil(h/q),c=document.createElement("canvas");c.width=cw;c.height=ch;const x=c.getContext("2d"),im=x.createImageData(cw,ch),r=Math.min(28,w/2,h/2),E=20;
+      for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const X=i*q-w/2,Y=j*q-h/2,ax=Math.abs(X)-(w/2-r),ay=Math.abs(Y)-(h/2-r),mx=Math.max(ax,0),my=Math.max(ay,0),L=Math.hypot(mx,my),d=r-L-Math.min(Math.max(ax,ay),0),t=Math.max(0,1-d/E),f=t*t;
+        let nx=0,ny=0;if(L>0){nx=mx/L;ny=my/L}else if(ax>ay)nx=1;else ny=1;const o=(j*cw+i)*4;im.data[o]=128-Math.sign(X)*nx*f*127;im.data[o+1]=128-Math.sign(Y)*ny*f*127;im.data[o+2]=128;im.data[o+3]=255}
+      x.putImageData(im,0,0);let f=$(n);if(!f){f=document.createElementNS("http://www.w3.org/2000/svg","filter");f.id=n;f.setAttribute("color-interpolation-filters","sRGB");$("lenses").append(f)}
+      for(const[k,v]of Object.entries({x:0,y:0,width:w,height:h,filterUnits:"userSpaceOnUse",primitiveUnits:"userSpaceOnUse"}))f.setAttribute(k,v);
+      f.innerHTML=`<feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="64" xChannelSelector="R" yChannelSelector="G"/>`;
+      el.style.backdropFilter=`blur(9px) url(#${n}) blur(3px) saturate(1.7)`},120)}).observe(el)};
+  document.querySelectorAll(".glass").forEach(lens)}
+
+const hot=self.claude?.hot;
+const boot=d=>{size();if(d&&d.mode&&d.mode!=="entry"){Object.assign(st,d,{sel:null});if(d.mode==="user"){const s=S[d.sel];render();s?show(s,"pick"):noLoc()}else{render();frameOrg()}}else render();requestAnimationFrame(frame)};
+hot?.snapshot?.(()=>({mode:st.mode,day:st.day,block:st.block,now:st.now,goal:st.goal,shift:st.shift,count:st.count,sel:st.sel?st.sel.i:-1}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+})();
+</script>
+</body>
+</html>
