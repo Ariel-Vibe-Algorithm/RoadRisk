@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RoadRisk IL</string>
+    <string name="title_activity_main">RoadRisk IL</string>
+    <string name="package_name">io.github.arielvibealgorithm.roadrisk</string>
+    <string name="custom_url_scheme">io.github.arielvibealgorithm.roadrisk</string>
+    <!-- the persistent notification while "I'm driving" tracks the location in the background -->
+    <string name="capacitor_background_geolocation_notification_channel_name">מעקב מיקום בנסיעה</string>
+</resources>

@@ -134,6 +134,14 @@ button.next:hover{background:rgba(0,0,0,.36)}
 #alert b{font:700 27px/1.1 Rubik,sans-serif}#alert span{font-weight:600;font-size:17px}
 @keyframes pop{from{transform:translate(-50%,-40px) scale(.92);opacity:0}}
 @keyframes ring{to{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 22px rgba(255,77,80,0),0 18px 50px rgba(0,0,0,.45)}}
+/* installed app only: the test log */
+#dbg{position:fixed;z-index:30;left:10px;right:10px;bottom:10px;max-height:72dvh;display:flex;flex-direction:column;gap:10px;padding:16px}
+#dbg pre{margin:0;flex:1;overflow:auto;white-space:pre-wrap;font:13px/1.5 Consolas,ui-monospace,monospace;background:rgba(0,0,0,.32);border-radius:12px;padding:10px}
+#dbg .acts{margin:0}
+/* the back button asks before leaving a mode */
+#ask{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:rgba(10,14,17,.55)}
+#ask>div{width:min(360px,100%);padding:24px;display:grid;gap:10px;text-align:center}
+#ask h2{margin:0;font:700 26px/1.2 Rubik,sans-serif}#ask p{margin:0}#ask .acts{margin:6px 0 0}
 </style>
 <section id="card" class="glass" hidden aria-live="polite"><div class="bar"><button type="button" id="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>כניסה</button><img src="logo.svg" alt="RoadRisk IL"></div><div id="body"></div></section>
 <div id="tools" class="glass" hidden>
@@ -144,13 +152,17 @@ button.next:hover{background:rgba(0,0,0,.36)}
   <button type="button" id="soundBtn" aria-label="צליל בהתראה על מוקד" hidden><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/></svg></button>
 </div>
 <button type="button" id="alert" hidden aria-live="assertive"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4.500M12 17.300v.2"/></svg><b>מוקד תאונות</b><span id="alertTxt"></span></button>
+<section id="dbg" class="glass" hidden aria-label="יומן בדיקה"><b>יומן בדיקה</b><pre id="dbgLog"></pre><div class="acts"><button type="button" class="pill" id="dbgTest">התראת בדיקה</button><button type="button" class="pill" id="dbgBg">בדיקת רקע</button><button type="button" class="pill" id="dbgClear">ניקוי</button><button type="button" class="pill main" id="dbgClose">סגירה</button></div></section>
+<div id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askH"><div class="glass"><h2 id="askH">לחזור למסך הראשי?</h2><p class="mute" id="askNote" hidden>המעקב אחרי המיקום וההתראות ייעצרו.</p><div class="acts"><button type="button" class="pill main" id="askYes">כן</button><button type="button" class="pill" id="askNo">לא</button></div></div></div>
 <div id="key" class="glass" hidden><span><i style="background:#ff4d50"></i>מוקד</span><span><i style="background:#c98c4a"></i>מעל הממוצע</span><span><i style="background:#5b6972"></i>מתחת</span></div>
 
 <script>
 (async()=>{
 const $=id=>document.getElementById(id),still=matchMedia("(prefers-reduced-motion:reduce)");
+/* In the installed app (mobile/, Capacitor) native.js sets window.RRNative: background location and system notifications. */
+const NAT=window.RRNative||null;
 /* "I'm driving" needs a phone (GPS, in the car). ?phone=1 lets a computer in, for testing. */
-const PHONE=/[?&]phone=1\b/.test(location.search)||/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||matchMedia("(pointer:coarse)").matches&&navigator.maxTouchPoints>0;
+const PHONE=!!NAT||/[?&]phone=1\b/.test(location.search)||/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||matchMedia("(pointer:coarse)").matches&&navigator.maxTouchPoints>0;
 $("phoneChip").hidden=PHONE;
 let D;try{D=await(await fetch("data.json")).json()}catch(e){$("loading").textContent="הנתונים לא נטענו. נסו לרענן את העמוד.";return}
 $("loading").hidden=true;
@@ -294,25 +306,32 @@ $("home").onclick=()=>{if(drive)stop();flyTo(homeV())};
 $("carsBtn").onclick=()=>{st.cars=!st.cars;$("carsBtn").setAttribute("aria-pressed",st.cars)};$("carsBtn").setAttribute("aria-pressed",st.cars);
 
 /* ---------- driver ---------- */
-let watch=null,lastKm=null,lastRoad=null,touchT=-1e9;
+let watch=null,gen=0,lastKm=null,lastRoad=null,touchT=-1e9;
 /* A verdict only for a fix better than ACC metres that lies within ON km of an interurban road's line.
    97% of CBS accident points (2020-2023) lie within 500 m of the line this app draws between segment centres. */
 const ACC=500,ON=.5;
-const unwatch=()=>{if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;st.me=null};
+/* stop following the location: the browser's watch, or the installed app's background watcher. gen drops late fixes. */
+const endWatch=()=>{gen++;if(watch?.web!=null)navigator.geolocation.clearWatch(watch.web);watch?.app?.then(id=>id!=null&&NAT.unwatch(id)).catch(()=>{});watch=null};
+const unwatch=()=>{endWatch();st.me=null};
 function locate(){unwatch();stop();wasHot=false;st.sel=null;st.how="wait";st.note="";st.dir=0;render();
-  if(!navigator.geolocation)return noLoc();let got=false;
-  const bail=setTimeout(()=>got||noLoc(),12000);
-  watch=navigator.geolocation.watchPosition(p=>{clearTimeout(bail);const first=!got;got=true;const{latitude:la,longitude:lo,accuracy:ac}=p.coords,x=px(lo),y=py(la);
+  if(!NAT&&!navigator.geolocation)return noLoc();let got=false;const my=gen;
+  const bail=setTimeout(()=>got||noLoc(),NAT?45000:12000);   // the installed app may still be showing permission dialogs
+  const fail=()=>{if(my!==gen)return;clearTimeout(bail);if(!got)noLoc()};
+  const fix=(la,lo,ac)=>{if(my!==gen)return;clearTimeout(bail);const first=!got;got=true;const x=px(lo),y=py(la);noteFix();
     if(la<29.3||la>33.5||lo<34.1||lo>36){unwatch();st.note="המיקום שלכם מחוץ לאזור המפה.";return noLoc()}
     st.me={x,y};st.acc=ac;const l=nearest(x,y);if(!l.length)return noLoc();
     const keep=st.sel&&l.find(a=>a[1].road===st.sel.road&&a[0]<=ON),b=keep||l[0],was=st.how;
     /* like a navigation app, the map follows the driver unless they moved it in the last 15 seconds */
     const follow=()=>{if(first||was!==st.how)flyTo({x,y,k:Math.max(V.k,fit*4.5,9)});else if(performance.now()-touchT>15000)flyTo({x,y,k:V.k},600)};
-    if(ac>ACC||b[0]>ON){st.how=ac>ACC?"rough":"off";st.sel=null;st.near=b;st.alts=[];st.dir=0;lastRoad=lastKm=null;render();follow();return arrive(null)}
+    if(ac>ACC||b[0]>ON){st.how=ac>ACC?"rough":"off";st.sel=null;st.near=b;st.alts=[];st.dir=0;lastRoad=lastKm=null;render();follow();
+      noteState(ac>ACC?"מיקום לא מדויק":"לא על כביש בין־עירוני");return arrive(null)}
     if(lastRoad===b[1].road&&lastKm!=null&&b[1].km!==lastKm)st.dir=Math.sign(b[1].km-lastKm);
     lastRoad=b[1].road;lastKm=b[1].km;st.alts=l.filter(a=>a[1].road!==b[1].road&&a[0]<=ON).slice(0,3).map(a=>a[1]);
-    show(b[1],"gps",false);follow();arrive(b[1])},()=>{clearTimeout(bail);if(!got)noLoc()},{enableHighAccuracy:true,maximumAge:5000,timeout:11000})}
-function noLoc(){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;st.me=null;if(st.mode!=="user"||st.sel)return;st.how="none";render();flyTo(homeV())}
+    show(b[1],"gps",false);follow();noteState(`כביש ${b[1].road} ק"מ ${b[1].km}${lvl(b[1])===2?", מוקד":""}`);arrive(b[1])};
+  /* the installed app keeps getting fixes in the background (Android shows a "using your location" notification) */
+  if(NAT){log("התחלת מעקב מיקום");watch={app:NAT.watch(fix,code=>{log("שגיאת מיקום: "+code);if(code==="NOT_AUTHORIZED")st.note="לאפליקציה אין הרשאה למיקום. אפשר לאשר אותה בהגדרות הטלפון.";fail()}).catch(e=>{log("המעקב לא התחיל: "+(e?.message||e));fail();return null})}}
+  else watch={web:navigator.geolocation.watchPosition(p=>fix(p.coords.latitude,p.coords.longitude,p.coords.accuracy),fail,{enableHighAccuracy:true,maximumAge:5000,timeout:11000})}}
+function noLoc(){endWatch();st.me=null;if(st.mode!=="user"||st.sel)return;st.how="none";render();flyTo(homeV())}
 function show(s,how,move=true){if(how!=="gps"){st.me=null;st.alts=[];st.dir=0}st.sel=s;st.how=how;render();if(move){const m=st.me||s;flyTo({x:m.x,y:m.y,k:Math.max(V.k,fit*4.5,9)})}}
 /* the next hotspot on this road, ahead when we know the direction, otherwise the closest one either way */
 function nextHot(s){const a=roads.get(s.road),i=a.indexOf(s);let best=null;
@@ -333,17 +352,20 @@ function driveStep(dt){const g=drive,a=g.road;if(fly)return;g.p+=dt*.75;const i=
 function stop(){if(!drive)return;drive=null;st.how="pick";st.dir=0;dirty=true;if(st.mode==="user")render()}
 
 /* ---------- the alert: banner, sound and vibration when the driver (GPS or the sample drive) enters a hotspot ---------- */
-let wasHot=false,hotKey="",hotT=0,alertT=0,snd=null,lock=null;
-/* the driver is now on segment s (null: off the road). Alert on entering a hotspot stretch;
-   coming back into the same stretch within 2 minutes (GPS jitter at its edge) stays quiet. */
-function arrive(s){const h=!!s&&lvl(s)===2,now=performance.now();
-  if(h){const a=roads.get(s.road);let j=a.indexOf(s);while(j>0&&lvl(a[j-1])===2&&a[j].km-a[j-1].km===2)j--;
-    const key=s.road+":"+a[j].km;if(!wasHot&&(key!==hotKey||now-hotT>120000))alarm(s);hotKey=key;hotT=now}
-  wasHot=h}
-function alarm(s){const e=$("alert");
+let wasHot=false,seen=new Map(),alertT=0,snd=null,lock=null;
+/* the driver is now on segment s (null: off the road). Alert on entering a hotspot stretch, also straight from
+   another one (an interchange); a stretch the driver was in during the last 2 minutes (GPS jitter at its edge) stays quiet.
+   wasHot is the stretch the driver is in now, or false. */
+function arrive(s){const now=performance.now();if(!s||lvl(s)!==2){wasHot=false;return}
+  const a=roads.get(s.road);let j=a.indexOf(s);while(j>0&&lvl(a[j-1])===2&&a[j].km-a[j-1].km===2)j--;
+  const key=s.road+":"+a[j].km;if(key!==wasHot&&!(now-(seen.get(key)??-1e9)<120000))alarm(s);seen.set(key,now);wasHot=key}
+function alarm(s){const e=$("alert"),bg=NAT&&(!NAT.active||document.hidden);
+  log(`התראה: כביש ${s.road} ק"מ ${s.km}, ${bg?"ברקע, התראת מערכת":"באנר על המסך"}`);
+  /* the installed app in the background: a system notification, with the channel's sound and vibration */
+  if(bg){NAT.notify("מוקד תאונות",`האטו ושמרו מרחק · כביש ${s.road}, ק"מ ${s.km}–${s.km+2}`).then(()=>log("התראת מערכת נשלחה"),x=>log("התראת מערכת נכשלה: "+(x?.message||x)));return}
   $("alertTxt").innerHTML=`האטו ושמרו מרחק · כביש ${s.road}, ק"מ ${N(s.km+"–"+(s.km+2))}`;
   e.hidden=true;void e.offsetWidth;e.hidden=false;clearTimeout(alertT);alertT=setTimeout(()=>e.hidden=true,6000);
-  chime();navigator.vibrate?.([300,120,300])}
+  chime();NAT?NAT.vibrate().catch(()=>{}):navigator.vibrate?.([300,120,300])}
 /* sound needs an AudioContext started by a tap (iOS and Chrome both require it) */
 const unlock=()=>{if(!PHONE)return;try{snd=snd||new(window.AudioContext||window.webkitAudioContext)();if(snd.state!=="running")snd.resume()}catch(e){}};
 function chime(){if(!st.sound||!snd)return;if(snd.state!=="running")snd.resume();const t=snd.currentTime+.03;
@@ -353,6 +375,28 @@ function chime(){if(!st.sound||!snd)return;if(snd.state!=="running")snd.resume()
 async function wake(){if(st.mode!=="user"||document.hidden||lock||!navigator.wakeLock)return;try{lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>lock=null)}catch(e){}}
 document.addEventListener("visibilitychange",wake);
 document.addEventListener("click",unlock,true);
+
+/* ---------- installed app only: a test log of location updates, alerts and notifications, to check a drive afterwards.
+   Tap the logo on the card 5 times. It is kept on the phone (localStorage), so it survives a restart. ---------- */
+let LOG=[],fixes=0,bgFixes=0,lastFix=0,lastState="",bgTest=0,taps=[];
+try{LOG=JSON.parse(localStorage.getItem("rrlog")||"[]")}catch(e){}
+const clock=t=>new Date(t).toLocaleTimeString("en-GB",{hour12:false});
+function log(t){if(!NAT)return;LOG.push(clock(Date.now())+"  "+t);LOG.splice(0,LOG.length-100);try{localStorage.setItem("rrlog",JSON.stringify(LOG))}catch(e){}if(!$("dbg").hidden)showLog()}
+async function showLog(){const p=await NAT.permission().catch(()=>"?");
+  $("dbgLog").textContent=`עדכוני מיקום: ${fixes}, מהם ברקע: ${bgFixes}. האחרון: ${lastFix?clock(lastFix):"—"}\nהרשאת התראות: ${p}\n\n`+LOG.slice().reverse().join("\n")}
+/* every fix: count it; "background test" sends a notification from the first fix that arrives while the app is in the background */
+function noteFix(){if(!NAT)return;fixes++;lastFix=Date.now();if(NAT.active)return;bgFixes++;
+  if(bgTest&&Date.now()>bgTest){bgTest=0;log("בדיקת רקע: התקבל מיקום ברקע, שולחים התראה");
+    NAT.notify("בדיקת רקע הצליחה","האפליקציה קיבלה מיקום ברקע ושלחה התראה.").then(()=>log("התראת בדיקה נשלחה"),x=>log("התראת בדיקה נכשלה: "+(x?.message||x)))}}
+/* the driver's state, logged only when it changes */
+function noteState(t){if(!NAT)return;const s=(NAT.active?"":"ברקע · ")+t;if(s!==lastState)log(s);lastState=s}
+if(NAT){NAT.onState=a=>log(a?"האפליקציה חזרה למסך":"האפליקציה עברה לרקע");
+  document.querySelector("#card .bar img").addEventListener("click",()=>{const t=Date.now();taps=taps.filter(x=>t-x<3000);taps.push(t);if(taps.length>=5){taps=[];$("dbg").hidden=false;showLog()}});
+  $("dbgClose").onclick=()=>{$("dbg").hidden=true};
+  $("dbgClear").onclick=()=>{LOG=[];fixes=bgFixes=0;lastFix=0;lastState="";try{localStorage.removeItem("rrlog")}catch(e){}showLog()};
+  $("dbgTest").onclick=()=>NAT.notify("התראת בדיקה","כך תיראה התראה על מוקד תאונות.").then(()=>log("התראת בדיקה נשלחה"),x=>log("התראת בדיקה נכשלה: "+(x?.message||x)));
+  $("dbgBg").onclick=()=>{if(watch==null){log("בדיקת רקע: קודם נכנסים ל\"אני בדרך\"");return}
+    bgTest=Date.now()+5000;log("בדיקת רקע: צאו מהאפליקציה ותזוזו כמה עשרות מטרים. ההתראה תגיע עם עדכון המיקום הבא ברקע.")}}
 
 const CAR='<svg viewBox="0 0 46 24" width="100%" height="100%"><path d="M3 17v-5q0-2 2-2.400l6-1L16 3.500Q17 2 19 2h9q2 0 3.200 1.300L36 8.500l6 1.400q2 .5 2 2.600V17q0 1-1 1H4q-1 0-1-1z" fill="#fff" stroke="#14191d" stroke-width="1.500"/><path d="M14 8.500 18 4.600h5v3.900zM25 4.600h3.500L32 8.500h-7z" fill="#1b2025"/><circle cx="12" cy="18" r="4.500"/><circle cx="35" cy="18" r="4.500"/></svg>';
 const I={play:'<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>',stop:'<svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z" fill="currentColor"/></svg>',pin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',copy:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5q0-1 1-1h9"/></svg>'};
@@ -410,16 +454,29 @@ function openPlace(i){st.open=st.open===i?-1:i;render();const p=pins[i];st.open<
 let mode="";
 function render(){const e=st.mode==="entry";$("entry").hidden=!e;["card","tools","key"].forEach(i=>$(i).hidden=e);$("soundBtn").hidden=st.mode!=="user";
   if(!e){const y=$("body").scrollTop,f=document.activeElement&&document.activeElement.closest("#body")?[...$("body").querySelectorAll("button")].indexOf(document.activeElement):-1;
-    st.mode==="user"?renderUser():renderOrg();hits();if(mode===st.mode){$("body").scrollTop=y;if(f>=0)$("body").querySelectorAll("button")[f]?.focus({preventScroll:true})}}
+    st.mode==="user"?renderUser():renderOrg();hits();if(mode===st.mode){$("body").scrollTop=y;if(f>=0)$("body").querySelectorAll("button")[f]?.focus({preventScroll:true})}arm()}
   mode=st.mode;place();dirty=true}
 function go(m){if(m==="user"&&!PHONE)return onPhone(true);onPhone(false);
   stop();unwatch();st.mode=m;st.open=-1;st.sel=null;wasHot=false;$("alert").hidden=true;if(m!=="user")lock?.release();
-  if(m==="entry"){fly=null}else{const t=nowT();st.now=true;st.day=t.day;st.block=t.block;st.shift=Math.floor(t.block/2)}render();if(m==="org")frameOrg();if(m==="user"){V=homeV();locate();wake()}}
+  if(m==="entry"){fly=null}else{const t=nowT();st.now=true;st.day=t.day;st.block=t.block;st.shift=Math.floor(t.block/2)}render();if(m==="org")frameOrg();if(m==="user"){V=homeV();locate();wake()}
+  if(m==="entry"&&!NAT&&history.state?.rr){popping=true;history.back()}}
 /* on a computer: the doors give way to "open it on your phone" */
 function onPhone(on){if(on===!$("onPhone").hidden)return;$("onPhone").hidden=!on;document.querySelector(".doors").hidden=on;(on?$("phoneBack"):$("goUser")).focus()}
 $("goUser").onclick=()=>go("user");$("goOrg").onclick=()=>go("org");$("back").onclick=()=>go("entry");
 $("phoneBack").onclick=()=>onPhone(false);$("phoneOrg").onclick=()=>go("org");
-addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("onPhone").hidden)onPhone(false)});
+addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("ask").hidden)closeAsk();else if(!$("onPhone").hidden)onPhone(false)});
+/* back (the phone's button, or the browser's): close what is open, or ask before leaving a mode.
+   In the browser a history entry is kept while a mode is open, so "back" lands here instead of leaving the page. */
+let popping=false;
+function arm(){if(!NAT&&st.mode!=="entry"&&!history.state?.rr)history.pushState({rr:1},"")}
+function ask(){$("askNote").hidden=st.mode!=="user";$("ask").hidden=false;$("askNo").focus()}
+function closeAsk(){$("ask").hidden=true}
+function back(){if(!$("ask").hidden){closeAsk();return true}if(NAT&&!$("dbg").hidden){$("dbg").hidden=true;return true}
+  if(st.mode!=="entry"){ask();return true}if(!$("onPhone").hidden){onPhone(false);return true}return false}
+$("askYes").onclick=()=>{closeAsk();go("entry")};$("askNo").onclick=closeAsk;
+$("ask").addEventListener("click",e=>{if(e.target.id==="ask")closeAsk()});
+if(NAT)NAT.onBack=()=>{if(!back())NAT.minimize?.()};
+else addEventListener("popstate",()=>{if(popping){popping=false;arm();return}if(st.mode==="entry"&&$("ask").hidden)return;arm();back()});
 $("soundBtn").onclick=()=>{st.sound=!st.sound;$("soundBtn").setAttribute("aria-pressed",st.sound);if(st.sound)chime()};$("soundBtn").setAttribute("aria-pressed",st.sound);
 $("alert").onclick=()=>{$("alert").hidden=true};
 $("body").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;

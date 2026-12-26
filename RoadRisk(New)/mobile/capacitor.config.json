@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.arielvibealgorithm.roadrisk",
+  "appName": "RoadRisk IL",
+  "webDir": "www",
+  "android": {
+    "useLegacyBridge": true
+  }
+}
