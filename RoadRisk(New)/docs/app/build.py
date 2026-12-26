@@ -58,7 +58,9 @@ out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), enco
 print(f"{out.name}: {len(segments)} segments, {out.stat().st_size / 1024:.0f} KB; edges {data['edges']}")
 
 # GitHub Pages serves docs/ in the repo root: https://ariel-vibe-algorithm.github.io/RoadRisk/app/
+# qr.svg is that address as a QR code (shown on a computer, "open it on your phone"), made once with
+#   segno.make(URL, error="m").save("qr.svg", scale=1, border=2, dark="#172027", light="#fff", omitsize=True)
 PAGES = ROOT.parent / "docs" / "app"
 PAGES.mkdir(exist_ok=True)
-for name in ("index.html", "data.json", "logo.svg"):
+for name in ("index.html", "data.json", "logo.svg", "qr.svg"):
     shutil.copy(HERE / name, PAGES / name)

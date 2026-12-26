@@ -48,6 +48,14 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer;backgro
 .door svg{width:100%;height:112px;margin-bottom:8px}
 .door b{font:700 27px/1.1 Rubik,sans-serif}.door span{color:var(--mute)}
 @media(max-width:640px){.doors{grid-template-columns:minmax(0,1fr);gap:14px;width:100%}.door{grid-template-columns:104px minmax(0,1fr);column-gap:16px;padding:18px;align-items:center}.door svg{grid-row:1/3;height:92px;margin:0}.door b{font-size:23px;align-self:end}.door span{align-self:start}#entry{gap:20px}}
+/* on a computer "I'm driving" sends you to the phone */
+.chip{justify-self:start;display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:14px;font-weight:600;padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.15);margin-top:4px}
+.chip svg{width:14px;height:14px;margin:0;fill:none;stroke:currentColor;stroke-width:2}
+#onPhone{display:grid;grid-template-columns:auto minmax(0,1fr);gap:26px;align-items:center;width:min(640px,100%);padding:26px;text-align:start}
+#onPhone img{width:172px;height:172px;border-radius:16px;display:block;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#onPhone h2{font-size:32px;margin-bottom:10px}
+#onPhone .url{font-weight:700;margin-top:12px;overflow-wrap:anywhere}
+@media(max-width:640px){#onPhone{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}#onPhone .acts{justify-content:center}}
 </style>
 <main id="entry">
   <div class="brand" dir="ltr"><img src="logo.svg" alt=""><span>RoadRisk <small>IL</small></span></div>
@@ -55,11 +63,20 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer;backgro
   <div class="doors">
     <button type="button" class="door glass" id="goUser">
       <svg viewBox="0 0 240 112" aria-hidden="true"><path d="M20 104 92 14h56l72 90z" fill="#12171b"/><path d="M120 18v12m0 12v16m0 14v24" stroke="#fff" stroke-width="5"/><path d="M20 104 92 14M220 104 148 14" stroke="#fff" stroke-width="3" opacity=".7"/><circle cx="120" cy="66" r="25" fill="#4aa3ff" opacity=".28"/><circle cx="120" cy="66" r="12" fill="#4aa3ff" stroke="#fff" stroke-width="4"/></svg>
-      <b>אני בדרך</b><span>לפי המיקום שלי: האם אני במוקד תאונות, ואיפה המוקד הבא</span></button>
+      <b>אני בדרך</b><span>לפי המיקום שלי: האם אני במוקד תאונות, ואיפה המוקד הבא</span><em class="chip" id="phoneChip" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.500"/><path d="M11 18h2"/></svg>בטלפון</em></button>
     <button type="button" class="door glass" id="goOrg">
       <svg viewBox="0 0 240 112" aria-hidden="true"><path d="M8 88C60 84 66 40 118 44s60 44 114 18M70 6c6 40 28 60 24 102M176 4c-14 34-8 70 8 104" fill="none" stroke="#12171b" stroke-width="13"/><path d="M8 88C60 84 66 40 118 44s60 44 114 18M70 6c6 40 28 60 24 102M176 4c-14 34-8 70 8 104" fill="none" stroke="#fff" stroke-width="1.500" stroke-dasharray="7 8" opacity=".75"/><g font-family="Rubik,Arial" font-weight="700" font-size="17" text-anchor="middle" fill="#fff"><circle cx="82" cy="58" r="16" fill="#ff4d50" stroke="#fff" stroke-width="3"/><text x="82" y="64">1</text><circle cx="172" cy="66" r="16" fill="#ff4d50" stroke="#fff" stroke-width="3"/><text x="172" y="72">2</text><circle cx="122" cy="26" r="16" fill="#ff4d50" stroke="#fff" stroke-width="3"/><text x="122" y="32">3</text></g></svg>
       <b>אני מארגון</b><span>משטרה, משרד התחבורה, רשויות: באילו מקומות להתמקד</span></button>
   </div>
+  <section id="onPhone" class="glass" hidden aria-labelledby="onPhoneH">
+    <img src="qr.svg" alt="קוד QR לכתובת האפליקציה" width="172" height="172">
+    <div>
+      <h2 id="onPhoneH">פתחו בטלפון</h2>
+      <p class="mute">"אני בדרך" עובד לפי המיקום שלכם בזמן הנסיעה, ולכן רק בטלפון. סרקו את הקוד במצלמה של הטלפון, או פתחו בו את הכתובת:</p>
+      <p class="url" dir="ltr">ariel-vibe-algorithm.github.io/RoadRisk/app</p>
+      <div class="acts"><button type="button" class="pill main" id="phoneBack">חזרה</button><button type="button" class="pill" id="phoneOrg">ל"אני מארגון"</button></div>
+    </div>
+  </section>
   <p class="small mute" id="loading">טוען את המפה…</p>
 </main>
 
@@ -111,6 +128,12 @@ button.next:hover{background:rgba(0,0,0,.36)}
 #card{top:auto;bottom:10px;right:10px;left:10px;width:auto;max-height:60dvh}#body{padding:2px 18px 18px}.bar{padding:6px 10px 0}
 #tools{left:10px;top:10px;bottom:auto}#key{left:auto;right:10px;top:10px;bottom:auto;flex-direction:column;gap:2px;padding:8px 12px;font-size:14px}
 .verdict{font-size:37px}.do{font-size:18px}.next{margin-top:14px;padding:11px 14px}.gauge{margin:16px 0 6px}}
+/* the alert when the driver enters a hotspot: the one loud thing on the screen, gone after a few seconds */
+#alert{position:fixed;z-index:20;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(470px,calc(100vw - 20px));padding:15px 20px;border-radius:24px;background:#e02f36;color:#fff;text-align:start;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;align-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 0 rgba(255,77,80,.6),0 18px 50px rgba(0,0,0,.45);animation:pop .5s cubic-bezier(.2,.9,.3,1.3),ring 1.1s .4s 3}
+#alert svg{grid-row:1/3;width:42px;height:42px;fill:none;stroke:#fff;stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round}
+#alert b{font:700 27px/1.1 Rubik,sans-serif}#alert span{font-weight:600;font-size:17px}
+@keyframes pop{from{transform:translate(-50%,-40px) scale(.92);opacity:0}}
+@keyframes ring{to{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 22px rgba(255,77,80,0),0 18px 50px rgba(0,0,0,.45)}}
 </style>
 <section id="card" class="glass" hidden aria-live="polite"><div class="bar"><button type="button" id="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>כניסה</button><img src="logo.svg" alt="RoadRisk IL"></div><div id="body"></div></section>
 <div id="tools" class="glass" hidden>
@@ -118,12 +141,17 @@ button.next:hover{background:rgba(0,0,0,.36)}
   <button type="button" id="zout" aria-label="הקטנה"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
   <button type="button" id="home" aria-label="כל הארץ"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <button type="button" id="carsBtn" aria-label="מכוניות על המפה, לקישוט"><svg viewBox="0 0 24 24"><path d="M3 16v-4l2.500-5h11L21 12v4H3z"/><circle cx="7.500" cy="16.500" r="2"/><circle cx="16.500" cy="16.500" r="2"/></svg></button>
+  <button type="button" id="soundBtn" aria-label="צליל בהתראה על מוקד" hidden><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/></svg></button>
 </div>
+<button type="button" id="alert" hidden aria-live="assertive"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4.500M12 17.300v.2"/></svg><b>מוקד תאונות</b><span id="alertTxt"></span></button>
 <div id="key" class="glass" hidden><span><i style="background:#ff4d50"></i>מוקד</span><span><i style="background:#c98c4a"></i>מעל הממוצע</span><span><i style="background:#5b6972"></i>מתחת</span></div>
 
 <script>
 (async()=>{
 const $=id=>document.getElementById(id),still=matchMedia("(prefers-reduced-motion:reduce)");
+/* "I'm driving" needs a phone (GPS, in the car). ?phone=1 lets a computer in, for testing. */
+const PHONE=/[?&]phone=1\b/.test(location.search)||/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||matchMedia("(pointer:coarse)").matches&&navigator.maxTouchPoints>0;
+$("phoneChip").hidden=PHONE;
 let D;try{D=await(await fetch("data.json")).json()}catch(e){$("loading").textContent="הנתונים לא נטענו. נסו לרענן את העמוד.";return}
 $("loading").hidden=true;
 
@@ -148,7 +176,7 @@ const sh=(s,x="")=>`<span class="sh" style="background:${shield(s)}"${x}>${s.roa
 const nowT=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jerusalem",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(a=>[a.type,a.value]));
   return{day:p.weekday==="Fri"?1:p.weekday==="Sat"?2:0,block:Math.floor(+p.hour/3),txt:p.hour+":"+p.minute}};
 const t0=nowT();
-const st={mode:"entry",day:t0.day,block:t0.block,now:true,sel:null,how:"",off:0,dir:0,why:false,time:false,note:"",alts:[],cars:!still.matches,goal:"shift",shift:Math.floor(t0.block/2),count:5,open:-1,trust:false};
+const st={mode:"entry",day:t0.day,block:t0.block,now:true,sel:null,how:"",off:0,dir:0,why:false,time:false,note:"",alts:[],cars:!still.matches,sound:true,goal:"shift",shift:Math.floor(t0.block/2),count:5,open:-1,trust:false};
 const idx=()=>st.day*8+st.block,ratio=s=>st.mode==="org"?orgVal(s)/orgAvg:s.v[idx()]/avg[idx()];
 const lvl=s=>{const r=ratio(s);return r>=HOT?2:r>=1?1:0};
 /* the organisation's window: a 6-hour shift, or the whole year */
@@ -250,7 +278,7 @@ const distTo=(x,y,s)=>{let b=Math.hypot(s.x-x,s.y-y);const p=s.next;if(p){const 
 function nearest(x,y){const m=new Map();S.forEach(s=>{if(Math.abs(s.x-x)>40||Math.abs(s.y-y)>40)return;const r=distTo(x,y,s),o=m.get(s.road);if(!o||r[0]<o[0])m.set(s.road,r)});return[...m.values()].sort((a,b)=>a[0]-b[0])}
 const zoom=(f,X=W/2+OX,Y=H/2+OY)=>{const wx=(X-W/2-OX)/V.k+V.x,wy=(Y-H/2-OY)/V.k+V.y,k=Math.min(Math.max(V.k*f,fit*.8),70);fly=null;V={k,x:wx-(X-W/2-OX)/k,y:wy-(Y-H/2-OY)/k};clamp();dirty=true};
 const pt=new Map();let moved=0,pinch=0;
-top.addEventListener("pointerdown",e=>{if(st.mode==="entry")return;top.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pinch=0});
+top.addEventListener("pointerdown",e=>{if(st.mode==="entry")return;touchT=performance.now();top.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pinch=0});
 top.addEventListener("pointermove",e=>{const p=[e.clientX,e.clientY],q=pt.get(e.pointerId);if(!q)return;
   moved+=Math.hypot(p[0]-q[0],p[1]-q[1]);
   if(pt.size===1&&moved>6){if(drive)stop();fly=null;top.classList.add("drag");V.x-=(p[0]-q[0])/V.k;V.y-=(p[1]-q[1])/V.k;clamp();dirty=true}
@@ -260,39 +288,71 @@ const up=e=>{const p=pt.get(e.pointerId);pt.delete(e.pointerId);pinch=0;top.clas
   if(st.mode==="org"){const i=pins.findIndex(q=>Math.hypot(q.sx-p[0],q.sy-p[1])<22);if(i>=0)openPlace(i);return}
   const x=(p[0]-W/2-OX)/V.k+V.x,y=(p[1]-H/2-OY)/V.k+V.y,l=nearest(x,y);if(l.length&&l[0][0]*V.k<34){stop();unwatch();show(l[0][1],"pick")}};
 top.addEventListener("pointerup",up);top.addEventListener("pointercancel",up);
-top.addEventListener("wheel",e=>{if(st.mode==="entry")return;e.preventDefault();if(drive)stop();zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX,e.clientY)},{passive:false});
-$("zin").onclick=()=>flyTo({x:V.x,y:V.y,k:V.k*1.8},300);$("zout").onclick=()=>flyTo({x:V.x,y:V.y,k:V.k/1.8},300);
+top.addEventListener("wheel",e=>{if(st.mode==="entry")return;touchT=performance.now();e.preventDefault();if(drive)stop();zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX,e.clientY)},{passive:false});
+$("zin").onclick=()=>(touchT=performance.now(),flyTo({x:V.x,y:V.y,k:V.k*1.8},300));$("zout").onclick=()=>(touchT=performance.now(),flyTo({x:V.x,y:V.y,k:V.k/1.8},300));
 $("home").onclick=()=>{if(drive)stop();flyTo(homeV())};
 $("carsBtn").onclick=()=>{st.cars=!st.cars;$("carsBtn").setAttribute("aria-pressed",st.cars)};$("carsBtn").setAttribute("aria-pressed",st.cars);
 
 /* ---------- driver ---------- */
-let watch=null,lastKm=null,lastRoad=null;
+let watch=null,lastKm=null,lastRoad=null,touchT=-1e9;
+/* A verdict only for a fix better than ACC metres that lies within ON km of an interurban road's line.
+   97% of CBS accident points (2020-2023) lie within 500 m of the line this app draws between segment centres. */
+const ACC=500,ON=.5;
 const unwatch=()=>{if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;st.me=null};
-function locate(){unwatch();stop();st.sel=null;st.how="wait";st.note="";st.dir=0;render();
+function locate(){unwatch();stop();wasHot=false;st.sel=null;st.how="wait";st.note="";st.dir=0;render();
   if(!navigator.geolocation)return noLoc();let got=false;
   const bail=setTimeout(()=>got||noLoc(),12000);
   watch=navigator.geolocation.watchPosition(p=>{clearTimeout(bail);const first=!got;got=true;const{latitude:la,longitude:lo,accuracy:ac}=p.coords,x=px(lo),y=py(la);
     if(la<29.3||la>33.5||lo<34.1||lo>36){unwatch();st.note="המיקום שלכם מחוץ לאזור המפה.";return noLoc()}
-    st.me={x,y};const l=nearest(x,y);if(!l.length)return noLoc();
-    const keep=st.sel&&l.find(a=>a[1].road===st.sel.road&&a[0]<.6),b=keep||l[0];
+    st.me={x,y};st.acc=ac;const l=nearest(x,y);if(!l.length)return noLoc();
+    const keep=st.sel&&l.find(a=>a[1].road===st.sel.road&&a[0]<=ON),b=keep||l[0],was=st.how;
+    /* like a navigation app, the map follows the driver unless they moved it in the last 15 seconds */
+    const follow=()=>{if(first||was!==st.how)flyTo({x,y,k:Math.max(V.k,fit*4.5,9)});else if(performance.now()-touchT>15000)flyTo({x,y,k:V.k},600)};
+    if(ac>ACC||b[0]>ON){st.how=ac>ACC?"rough":"off";st.sel=null;st.near=b;st.alts=[];st.dir=0;lastRoad=lastKm=null;render();follow();return arrive(null)}
     if(lastRoad===b[1].road&&lastKm!=null&&b[1].km!==lastKm)st.dir=Math.sign(b[1].km-lastKm);
-    lastRoad=b[1].road;lastKm=b[1].km;st.off=b[0];st.rough=ac>1500;st.alts=l.filter(a=>a[1].road!==b[1].road&&a[0]<b[0]+2.5).slice(0,3).map(a=>a[1]);
-    show(b[1],"gps",first)},()=>{clearTimeout(bail);if(!got)noLoc()},{enableHighAccuracy:true,maximumAge:5000,timeout:11000})}
+    lastRoad=b[1].road;lastKm=b[1].km;st.alts=l.filter(a=>a[1].road!==b[1].road&&a[0]<=ON).slice(0,3).map(a=>a[1]);
+    show(b[1],"gps",false);follow();arrive(b[1])},()=>{clearTimeout(bail);if(!got)noLoc()},{enableHighAccuracy:true,maximumAge:5000,timeout:11000})}
 function noLoc(){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;st.me=null;if(st.mode!=="user"||st.sel)return;st.how="none";render();flyTo(homeV())}
 function show(s,how,move=true){if(how!=="gps"){st.me=null;st.alts=[];st.dir=0}st.sel=s;st.how=how;render();if(move){const m=st.me||s;flyTo({x:m.x,y:m.y,k:Math.max(V.k,fit*4.5,9)})}}
 /* the next hotspot on this road, ahead when we know the direction, otherwise the closest one either way */
 function nextHot(s){const a=roads.get(s.road),i=a.indexOf(s);let best=null;
   for(const d of st.dir?[st.dir]:[1,-1]){let j=i;while(a[j]&&lvl(a[j])===2)j+=d;if(!a[j])continue;while(a[j]&&lvl(a[j])<2)j+=d;if(a[j]){const g=Math.abs(a[j].km-s.km);if(!best||g<best[0])best=[g,a[j]]}}return best}
 let drive=null;
-function startDrive(){const s=st.sel,a=roads.get(s?s.road:4);let i=s?a.indexOf(s):a.findIndex(q=>q.km>=70);if(i>a.length-6)i=0;if(a.length<4)return;
-  unwatch();st.dir=1;st.time=st.why=false;st.alts=[];drive={road:a,p:i,end:Math.min(a.length-1,i+45),x:a[i].x,y:a[i].y,a:0,first:true};st.sel=a[i];st.how="drive";render();fly=null;flyTo({x:a[i].x,y:a[i].y,k:Math.max(fit*4.5,11)},600)}
+/* the sample drive starts a few seconds before a hotspot of this hour, on road 4 if it has one, so the alert always shows */
+function demoStart(){for(const r of[4,...rank]){const a=roads.get(r);
+    for(let i=0;i+20<a.length;i++){let ok=lvl(a[i+5])===2;for(let k=0;ok&&k<5;k++)ok=lvl(a[i+k])<2&&a[i+k+1].km-a[i+k].km===2;if(ok)return[a,i]}}
+  const a=roads.get(4);return[a,Math.max(0,a.findIndex(q=>q.km>=70))]}
+function startDrive(){const s=st.sel;let[a,i]=s?[roads.get(s.road),0]:demoStart();if(s)i=a.indexOf(s);if(i>a.length-6)i=0;if(a.length<4)return;
+  unwatch();wasHot=false;st.dir=1;st.time=st.why=false;st.alts=[];drive={road:a,p:i,end:Math.min(a.length-1,i+45),x:a[i].x,y:a[i].y,a:0,first:true};st.sel=a[i];st.how="drive";render();arrive(a[i]);fly=null;flyTo({x:a[i].x,y:a[i].y,k:Math.max(fit*4.5,11)},600)}
 function driveStep(dt){const g=drive,a=g.road;if(fly)return;g.p+=dt*.75;const i=Math.min(Math.floor(g.p),g.end);
   if(i>=g.end){stop();return}
   const A=a[i],B=a[i+1],t=g.p-i;g.x=A.x+(B.x-A.x)*t;g.y=A.y+(B.y-A.y)*t;
   if(Math.hypot(B.x-A.x,B.y-A.y)>.2){let d=Math.atan2(B.y-A.y,B.x-A.x)-g.a;d=Math.atan2(Math.sin(d),Math.cos(d));g.a+=g.first?d:d*Math.min(1,dt*6);g.first=false}
   const e=Math.min(1,dt*4);V.x+=(g.x-V.x)*e;V.y+=(g.y-V.y)*e;clamp();dirty=true;
-  const c=t<.5?A:B;if(st.sel!==c){st.sel=c;render()}}
+  const c=t<.5?A:B;if(st.sel!==c){st.sel=c;render();arrive(c)}}
 function stop(){if(!drive)return;drive=null;st.how="pick";st.dir=0;dirty=true;if(st.mode==="user")render()}
+
+/* ---------- the alert: banner, sound and vibration when the driver (GPS or the sample drive) enters a hotspot ---------- */
+let wasHot=false,hotKey="",hotT=0,alertT=0,snd=null,lock=null;
+/* the driver is now on segment s (null: off the road). Alert on entering a hotspot stretch;
+   coming back into the same stretch within 2 minutes (GPS jitter at its edge) stays quiet. */
+function arrive(s){const h=!!s&&lvl(s)===2,now=performance.now();
+  if(h){const a=roads.get(s.road);let j=a.indexOf(s);while(j>0&&lvl(a[j-1])===2&&a[j].km-a[j-1].km===2)j--;
+    const key=s.road+":"+a[j].km;if(!wasHot&&(key!==hotKey||now-hotT>120000))alarm(s);hotKey=key;hotT=now}
+  wasHot=h}
+function alarm(s){const e=$("alert");
+  $("alertTxt").innerHTML=`האטו ושמרו מרחק · כביש ${s.road}, ק"מ ${N(s.km+"–"+(s.km+2))}`;
+  e.hidden=true;void e.offsetWidth;e.hidden=false;clearTimeout(alertT);alertT=setTimeout(()=>e.hidden=true,6000);
+  chime();navigator.vibrate?.([300,120,300])}
+/* sound needs an AudioContext started by a tap (iOS and Chrome both require it) */
+const unlock=()=>{if(!PHONE)return;try{snd=snd||new(window.AudioContext||window.webkitAudioContext)();if(snd.state!=="running")snd.resume()}catch(e){}};
+function chime(){if(!st.sound||!snd)return;if(snd.state!=="running")snd.resume();const t=snd.currentTime+.03;
+  [[988,0],[740,.17],[988,.48],[740,.65]].forEach(([f,d])=>{const o=snd.createOscillator(),g=snd.createGain();o.type="triangle";o.frequency.value=f;
+    g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.55,t+d+.015);g.gain.exponentialRampToValueAtTime(.001,t+d+.34);o.connect(g).connect(snd.destination);o.start(t+d);o.stop(t+d+.36)})}
+/* keep the screen on while "I'm driving" is open */
+async function wake(){if(st.mode!=="user"||document.hidden||lock||!navigator.wakeLock)return;try{lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>lock=null)}catch(e){}}
+document.addEventListener("visibilitychange",wake);
+document.addEventListener("click",unlock,true);
 
 const CAR='<svg viewBox="0 0 46 24" width="100%" height="100%"><path d="M3 17v-5q0-2 2-2.400l6-1L16 3.500Q17 2 19 2h9q2 0 3.200 1.300L36 8.500l6 1.400q2 .5 2 2.600V17q0 1-1 1H4q-1 0-1-1z" fill="#fff" stroke="#14191d" stroke-width="1.500"/><path d="M14 8.500 18 4.600h5v3.900zM25 4.600h3.500L32 8.500h-7z" fill="#1b2025"/><circle cx="12" cy="18" r="4.500"/><circle cx="35" cy="18" r="4.500"/></svg>';
 const I={play:'<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>',stop:'<svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z" fill="currentColor"/></svg>',pin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',copy:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5q0-1 1-1h9"/></svg>'};
@@ -303,16 +363,19 @@ function hits(){const e=$("hits");if(!e)return;const q=$("q").value.replace(/\D/
   e.innerHTML=l.map(r=>`<button type="button" data-road="${r}" class="sh" style="background:${shield(roads.get(r)[0])}" aria-label="כביש ${r}">${r}</button>`).join("")||(q?'<span class="mute">אין כביש כזה בנתונים.</span>':"")}
 function renderUser(){const b=$("body"),s=st.sel;
   if(!s){$("card").style.setProperty("--v","var(--low)");
+    const demo=`<div class="acts"><button type="button" class="pill" data-a="drive">${I.play}נסיעה לדוגמה</button></div>`,q=st.near;
     b.innerHTML=st.how==="wait"?`<h1 class="head">מאתר אתכם…</h1><p class="mute">אשרו לדפדפן להשתמש במיקום. הוא נשאר במכשיר שלכם ולא נשלח לשום מקום.</p>`:
+    st.how==="rough"?`<h1 class="head">מחכים למיקום מדויק…</h1><p class="mute">המיקום שלכם ידוע כרגע ברדיוס של ${st.acc>=1000?N((st.acc/1000).toFixed(1))+' ק"מ':N(Math.round(st.acc))+" מ'"}. כשהדיוק יהיה טוב מ־${N(ACC)} מ', נגיד מה המצב בכביש שאתם נוסעים בו.</p>${demo}`:
+    st.how==="off"?`<h1 class="head">אתם לא על כביש בין־עירוני</h1><p class="mute">כשתעלו על כביש בין־עירוני, נגיד מה המצב בו.</p><button type="button" class="next" data-seg="${q[1].i}"><b>${N(q[0].toFixed(1))} ק"מ</b><span>עד הכביש הבין־עירוני הקרוב, כביש ${q[1].road} ק"מ ${N(q[1].km)}</span></button>${demo}`:
     `<h1 class="head">איפה אתם?</h1><p class="mute">${st.note||"לא קיבלנו את המיקום שלכם."} לחצו על הכביש שלכם במפה.</p><div style="margin-top:14px">${FIND}</div><div class="acts"><button type="button" class="pill main" data-a="drive">${I.play}נסיעה לדוגמה</button><button type="button" class="pill" data-a="locate">${I.pin}נסו שוב</button></div>`;return}
   const l=lvl(s),r=ratio(s),n=nextHot(s),c=nowT(),v=s.v[idx()];
   $("card").style.setProperty("--v",VAR[l]);
-  const at=st.how==="gps"?(st.off>1?`הכביש הקרוב אליכם, במרחק ${N(st.off.toFixed(1))} ק"מ`:"אתם כאן"):st.how==="drive"?"נסיעה לדוגמה":"המקום שבחרתם";
+  const at=st.how==="gps"?"אתם כאן":st.how==="drive"?"נסיעה לדוגמה":"המקום שבחרתם";
   const DO=[`פחות תאונות קשות מקטע ממוצע. נוסעים כרגיל, בזהירות.`,`יש כאן יותר תאונות קשות מהרגיל. שימו לב לדרך.`,`האטו ושמרו מרחק.`][l];
   const pos=r<1?r*33.3:r<HOT?33.3+33.3*Math.log(r)/Math.log(HOT):Math.min(97,66.6+33.4*Math.log(r/HOT)/Math.log(4));
   const g=r>=1?`פי ${N((Math.floor(r*10)/10).toFixed(1))} תאונות קשות מקטע ממוצע בשעה הזו`:`קטע ממוצע בשעה הזו = האמצע של הסרגל`;
   const nx=!n?"":l===2&&st.dir?`<div class="next"><b>${N(n[0])} ק"מ</b><span>עד המוקד שאחריו, ב${"ק\"מ"} ${N(n[1].km)}</span></div>`:`<button type="button" class="next" data-seg="${n[1].i}"><b>${N(n[0])} ק"מ</b><span>${st.dir?"המוקד הבא לפניכם":l===2?"עד המוקד הסמוך":"המוקד הקרוב ביותר"}, כביש ${s.road} ק"מ ${N(n[1].km)}</span></button>`;
-  b.innerHTML=`<div class="where">${sh(s)}<span>${at}<br><span class="small mute">ק"מ ${N(s.km+"–"+(s.km+2))}${st.rough&&st.how==="gps"?", מיקום משוער":""}</span></span></div>
+  b.innerHTML=`<div class="where">${sh(s)}<span>${at}<br><span class="small mute">ק"מ ${N(s.km+"–"+(s.km+2))}</span></span></div>
   <h1 class="verdict">${WORD[l]}</h1><p class="do">${DO}</p>
   <div class="gauge" aria-hidden="true"><i style="right:${pos}%"></i></div><p class="small mute">${r>=1?g:"פחות מקטע ממוצע בשעה הזו"}</p>${nx||`<div class="next"><span>אין מוקד ${st.dir?"בהמשך":""} בכביש הזה בשעה הזו.</span></div>`}
   ${st.alts.length&&!drive?`<p class="small mute" style="margin:14px 0 6px">כביש אחר?</p><div class="hits" style="margin:0">${st.alts.map(a=>`<button type="button" data-seg="${a.i}" class="sh" style="background:${shield(a)}">${a.road}</button>`).join("")}</div>`:""}
@@ -345,12 +408,20 @@ function openPlace(i){st.open=st.open===i?-1:i;render();const p=pins[i];st.open<
 
 /* ---------- wiring ---------- */
 let mode="";
-function render(){const e=st.mode==="entry";$("entry").hidden=!e;["card","tools","key"].forEach(i=>$(i).hidden=e);
+function render(){const e=st.mode==="entry";$("entry").hidden=!e;["card","tools","key"].forEach(i=>$(i).hidden=e);$("soundBtn").hidden=st.mode!=="user";
   if(!e){const y=$("body").scrollTop,f=document.activeElement&&document.activeElement.closest("#body")?[...$("body").querySelectorAll("button")].indexOf(document.activeElement):-1;
     st.mode==="user"?renderUser():renderOrg();hits();if(mode===st.mode){$("body").scrollTop=y;if(f>=0)$("body").querySelectorAll("button")[f]?.focus({preventScroll:true})}}
   mode=st.mode;place();dirty=true}
-function go(m){stop();unwatch();st.mode=m;st.open=-1;st.sel=null;if(m==="entry"){fly=null}else{const t=nowT();st.now=true;st.day=t.day;st.block=t.block;st.shift=Math.floor(t.block/2)}render();if(m==="org")frameOrg();if(m==="user"){V=homeV();locate()}}
+function go(m){if(m==="user"&&!PHONE)return onPhone(true);onPhone(false);
+  stop();unwatch();st.mode=m;st.open=-1;st.sel=null;wasHot=false;$("alert").hidden=true;if(m!=="user")lock?.release();
+  if(m==="entry"){fly=null}else{const t=nowT();st.now=true;st.day=t.day;st.block=t.block;st.shift=Math.floor(t.block/2)}render();if(m==="org")frameOrg();if(m==="user"){V=homeV();locate();wake()}}
+/* on a computer: the doors give way to "open it on your phone" */
+function onPhone(on){if(on===!$("onPhone").hidden)return;$("onPhone").hidden=!on;document.querySelector(".doors").hidden=on;(on?$("phoneBack"):$("goUser")).focus()}
 $("goUser").onclick=()=>go("user");$("goOrg").onclick=()=>go("org");$("back").onclick=()=>go("entry");
+$("phoneBack").onclick=()=>onPhone(false);$("phoneOrg").onclick=()=>go("org");
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("onPhone").hidden)onPhone(false)});
+$("soundBtn").onclick=()=>{st.sound=!st.sound;$("soundBtn").setAttribute("aria-pressed",st.sound);if(st.sound)chime()};$("soundBtn").setAttribute("aria-pressed",st.sound);
+$("alert").onclick=()=>{$("alert").hidden=true};
 $("body").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.seg){const s=S[+d.seg],g=st.how==="gps"&&st.alts.includes(s);if(drive)stop();if(g){st.sel=s;lastRoad=s.road;lastKm=s.km;st.alts=[];render()}else{unwatch();show(s,"pick")}}
   else if(d.road){const a=roads.get(+d.road);show(a.reduce((m,s)=>s.v[idx()]>m.v[idx()]?s:m),"pick")}
@@ -384,7 +455,7 @@ if(/Chrome\//.test(navigator.userAgent)&&matchMedia("(hover:hover) and (pointer:
   document.querySelectorAll(".glass").forEach(lens)}
 
 const hot=self.claude?.hot;
-const boot=d=>{size();if(d&&d.mode&&d.mode!=="entry"){Object.assign(st,d,{sel:null});if(d.mode==="user"){const s=S[d.sel];render();s?show(s,"pick"):noLoc()}else{render();frameOrg()}}else render();requestAnimationFrame(frame)};
+const boot=d=>{size();if(d&&d.mode==="user"&&!PHONE)d=null;if(d&&d.mode&&d.mode!=="entry"){Object.assign(st,d,{sel:null});if(d.mode==="user"){const s=S[d.sel];render();s?show(s,"pick"):noLoc()}else{render();frameOrg()}}else render();requestAnimationFrame(frame)};
 hot?.snapshot?.(()=>({mode:st.mode,day:st.day,block:st.block,now:st.now,goal:st.goal,shift:st.shift,count:st.count,sel:st.sel?st.sel.i:-1}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
 })();
