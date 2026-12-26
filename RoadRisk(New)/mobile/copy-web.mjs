@@ -6,7 +6,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "no
 const SRC = "../docs/app", OUT = "www";
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT);
-for (const f of ["data.json", "logo.svg", "qr.svg"]) copyFileSync(`${SRC}/${f}`, `${OUT}/${f}`);
+for (const f of ["data.json", "model.bin", "model.js", "logo.svg", "qr.svg"]) copyFileSync(`${SRC}/${f}`, `${OUT}/${f}`);
 
 await build({ entryPoints: ["native-src.js"], bundle: true, format: "iife", target: "es2020", minify: true, outfile: `${OUT}/native.js` });
 

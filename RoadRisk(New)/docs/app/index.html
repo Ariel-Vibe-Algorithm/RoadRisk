@@ -171,6 +171,7 @@ button.next:hover{background:rgba(0,0,0,.36)}
 <div id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askH"><div class="glass"><h2 id="askH">לחזור למסך הראשי?</h2><p class="mute" id="askNote" hidden>המעקב אחרי המיקום וההתראות ייעצרו.</p><div class="acts"><button type="button" class="pill main" id="askYes">כן</button><button type="button" class="pill" id="askNo">לא</button></div></div></div>
 <div id="key" class="glass" hidden><span><i style="background:#ff4d50"></i>מוקד</span><span><i style="background:#c98c4a"></i>מעל הממוצע</span><span><i style="background:#5b6972"></i>מתחת</span></div>
 
+<script src="model.js"></script>
 <script>
 (async()=>{
 const $=id=>document.getElementById(id),still=matchMedia("(prefers-reduced-motion:reduce)");
@@ -179,21 +180,32 @@ const NAT=window.RRNative||null;
 /* "I'm driving" needs a phone (GPS, in the car). ?phone=1 lets a computer in, for testing. */
 const PHONE=!!NAT||/[?&]phone=1\b/.test(location.search)||/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||matchMedia("(pointer:coarse)").matches&&navigator.maxTouchPoints>0;
 $("phoneChip").hidden=PHONE;
-let D;try{D=await(await fetch("data.json")).json()}catch(e){$("loading").textContent="הנתונים לא נטענו. נסו לרענן את העמוד.";return}
+let D,MB;try{[D,MB]=await Promise.all([fetch("data.json").then(r=>r.json()),fetch("model.bin").then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})])}catch(e){$("loading").textContent="הנתונים לא נטענו. נסו לרענן את העמוד.";return}
 $("loading").hidden=true;
 
 /* ---------- data ---------- */
 const N=t=>`<span class="n">${t}</span>`,HOT=3,WORD=["לא מוקד","מעל הממוצע","מוקד תאונות"],VAR=["var(--low)","var(--mid)","var(--hot)"];
 const hrs=b=>`${String(3*b).padStart(2,"0")}:00–${String(3*b+3).padStart(2,"0")}:00`,DAY=["א'–ה'","שישי","שבת"];
 const KX=111.320*Math.cos(31.5*Math.PI/180),KY=110.900,px=lon=>(lon-35)*KX,py=lat=>(31.5-lat)*KY;
-const S=D.segments.map(([road,km,lat,lon,past,jun,v],i)=>({i,road,km,lat,lon,x:px(lon),y:py(lat),past,jun,v:v.map(a=>a/D.scale)}));
-S.forEach(s=>s.week=s.v.reduce((a,b)=>a+b,0));
+const S=D.segments.map(([road,km,lat,lon,past,jun],i)=>({i,road,km,lat,lon,x:px(lon),y:py(lat),past,jun,v:Array(24).fill(0),week:0}));
 const roads=new Map();S.forEach(s=>{roads.has(s.road)||roads.set(s.road,[]);roads.get(s.road).push(s)});
-const rank=[...roads].map(([r,a])=>[r,a.reduce((t,s)=>t+s.week,0)]).sort((a,b)=>b[1]-a[1]).map(a=>a[0]);
 const chains=[];
 roads.forEach(a=>{let c=[a[0]];for(let i=1;i<a.length;i++){const p=a[i-1],s=a[i];
   if(s.km-p.km<=14&&Math.hypot(s.x-p.x,s.y-p.y)<=Math.max(5,(s.km-p.km)*1.3)){p.next=s;s.prev=p;c.push(s)}else{chains.push(c);c=[s]}}chains.push(c)});
-const avg=[...Array(24)].map((_,i)=>S.reduce((t,s)=>t+s.v[i],0)/S.length);
+/* The model runs here (model.js): no forecast is stored. Its inputs come from each segment's accident history
+   (data.json). A 3-hour cell (s.v[i], avg[i]) is computed the first time it is needed: the current one at once,
+   the others in small steps in the background (prefill). */
+const MODEL=RRModel.load(MB),X=RRModel.inputs(D),PRED=new Float64Array(S.length*24),READY=new Uint8Array(24),avg=Array(24).fill(1);
+let rank=[],ALL=false;
+function need(...cs){cs=cs.filter(i=>!READY[i]);if(cs.length)RRModel.cells(MODEL,X,D,cs,PRED);cs.forEach(ready);done()}
+function ready(i){let t=0;for(const s of S)t+=s.v[i]=PRED[s.i*24+i];avg[i]=t/S.length;READY[i]=1}
+function done(){if(ALL||!READY.every(Boolean))return;ALL=true;S.forEach(s=>s.week=s.v.reduce((a,b)=>a+b,0));
+  rank=[...roads].map(([r,a])=>[r,a.reduce((t,s)=>t+s.week,0)]).sort((a,b)=>b[1]-a[1]).map(a=>a[0])}
+/* everything at once (the whole year, the sample drive): carry on from where prefill got to */
+function needAll(){if(ALL)return;const cs=[...Array(24).keys()].filter(i=>!READY[i]);RRModel.cells(MODEL,X,D,cs,PRED,fillAt,S.length);fillAt=S.length;cs.forEach(ready);done()}
+let fillAt=0;
+function prefill(){if(ALL)return;const cs=[...Array(24).keys()].filter(i=>!READY[i]),to=Math.min(S.length,fillAt+50);
+  RRModel.cells(MODEL,X,D,cs,PRED,fillAt,to);fillAt=to;if(to<S.length)return setTimeout(prefill,0);cs.forEach(ready);done()}
 /* Shield colours as on the road: motorway blue, main road red, regional green, local black.
    Motorway stretches: the known motorways; on roads 1, 4 and 5 only the motorway part (approximate ends). */
 const BLUE=new Set([2,6,20,431,471,531]);
@@ -206,10 +218,11 @@ const t0=nowT();
 const st={mode:"entry",day:t0.day,block:t0.block,now:true,sel:null,how:"",off:0,dir:0,why:false,time:false,note:"",alts:[],cars:!still.matches,sound:true,alerts:true,goal:"shift",shift:Math.floor(t0.block/2),count:5,open:-1,trust:false};
 /* the gear's settings, kept on this device */
 try{const o=JSON.parse(localStorage.getItem("rrset")||"{}");["sound","alerts"].forEach(k=>{if(typeof o[k]==="boolean")st[k]=o[k]})}catch(e){}
-const idx=()=>st.day*8+st.block,ratio=s=>st.mode==="org"?orgVal(s)/orgAvg:s.v[idx()]/avg[idx()];
+const idx=()=>st.day*8+st.block,ratio=s=>{if(st.mode==="org")return orgVal(s)/orgAvg;const i=idx();READY[i]||need(i);return s.v[i]/avg[i]};
 const lvl=s=>{const r=ratio(s);return r>=HOT?2:r>=1?1:0};
 /* the organisation's window: a 6-hour shift, or the whole year */
-let orgAvg=1;const orgVal=s=>st.goal==="year"?s.week:s.v[st.day*8+2*st.shift]+s.v[st.day*8+2*st.shift+1];
+let orgAvg=1;
+function orgVal(s){if(st.goal==="year"){ALL||needAll();return s.week}const i=st.day*8+2*st.shift;READY[i]&&READY[i+1]||need(i,i+1);return s.v[i]+s.v[i+1]}
 
 /* ---------- map ---------- */
 const stage=$("stage"),base=$("base"),top=$("cars"),bc=base.getContext("2d"),tc=top.getContext("2d");
@@ -355,7 +368,7 @@ function nextHot(s){const a=roads.get(s.road),i=a.indexOf(s);let best=null;
   for(const d of st.dir?[st.dir]:[1,-1]){let j=i;while(a[j]&&lvl(a[j])===2)j+=d;if(!a[j])continue;while(a[j]&&lvl(a[j])<2)j+=d;if(a[j]){const g=Math.abs(a[j].km-s.km);if(!best||g<best[0])best=[g,a[j]]}}return best}
 let drive=null;
 /* the sample drive starts a few seconds before a hotspot of this hour, on road 4 if it has one, so the alert always shows */
-function demoStart(){for(const r of[4,...rank]){const a=roads.get(r);
+function demoStart(){needAll();for(const r of[4,...rank]){const a=roads.get(r);
     for(let i=0;i+20<a.length;i++){let ok=lvl(a[i+5])===2;for(let k=0;ok&&k<5;k++)ok=lvl(a[i+k])<2&&a[i+k+1].km-a[i+k].km===2;if(ok)return[a,i]}}
   const a=roads.get(4);return[a,Math.max(0,a.findIndex(q=>q.km>=70))]}
 function startDrive(){const s=st.sel;let[a,i]=s?[roads.get(s.road),0]:demoStart();if(s)i=a.indexOf(s);if(i>a.length-6)i=0;if(a.length<4)return;
@@ -422,7 +435,7 @@ let karB=null;
 const FIND='<div class="find"><input id="q" inputmode="numeric" autocomplete="off" placeholder="או מספר כביש" aria-label="חיפוש לפי מספר כביש"><div class="hits" id="hits"></div></div>';
 function hits(){const e=$("hits");if(!e)return;const q=$("q").value.replace(/\D/g,""),l=q?[...roads.keys()].filter(r=>String(r).startsWith(q)).sort((a,b)=>String(a).length-String(b).length||a-b).slice(0,10):[];
   e.innerHTML=l.map(r=>`<button type="button" data-road="${r}" class="sh" style="background:${shield(roads.get(r)[0])}" aria-label="כביש ${r}">${r}</button>`).join("")||(q?'<span class="mute">אין כביש כזה בנתונים.</span>':"")}
-function renderUser(){const b=$("body"),s=st.sel;
+function renderUser(){const b=$("body"),s=st.sel;need(idx());if(st.time&&s)need(...[0,1,2,3,4,5,6,7].map(k=>st.day*8+k));
   if(!s){$("card").style.setProperty("--v","var(--low)");
     const demo=`<div class="acts"><button type="button" class="pill" data-a="drive">${I.play}נסיעה לדוגמה</button></div>`,q=st.near;
     b.innerHTML=st.how==="wait"?`<h1 class="head">מאתר אתכם…</h1><p class="mute">אשרו לדפדפן להשתמש במיקום. הוא נשאר במכשיר שלכם ולא נשלח לשום מקום.</p>`:
@@ -512,7 +525,7 @@ document.querySelectorAll(".sheet").forEach(e=>e.addEventListener("click",x=>{if
 $("alert").onclick=()=>{$("alert").hidden=true};
 $("body").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.seg){const s=S[+d.seg],g=st.how==="gps"&&st.alts.includes(s);if(drive)stop();if(g){st.sel=s;lastRoad=s.road;lastKm=s.km;st.alts=[];render()}else{unwatch();show(s,"pick")}}
-  else if(d.road){const a=roads.get(+d.road);show(a.reduce((m,s)=>s.v[idx()]>m.v[idx()]?s:m),"pick")}
+  else if(d.road){need(idx());const a=roads.get(+d.road);show(a.reduce((m,s)=>s.v[idx()]>m.v[idx()]?s:m),"pick")}
   else if(d.place)openPlace(+d.place);
   else if(d.day){fade();st.day=+d.day;st.now=false;st.open=-1;render();if(st.mode==="org")frameOrg()}
   else if(d.block){fade();st.block=+d.block;st.now=false;render()}
@@ -546,6 +559,7 @@ const hot=self.claude?.hot;
 const boot=d=>{size();if(d&&d.mode==="user"&&!PHONE)d=null;if(d&&d.mode&&d.mode!=="entry"){Object.assign(st,d,{sel:null});if(d.mode==="user"){const s=S[d.sel];render();s?show(s,"pick"):noLoc()}else{render();frameOrg()}}else render();requestAnimationFrame(frame)};
 hot?.snapshot?.(()=>({mode:st.mode,day:st.day,block:st.block,now:st.now,goal:st.goal,shift:st.shift,count:st.count,sel:st.sel?st.sel.i:-1}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
+setTimeout(prefill,400);
 })();
 </script>
 </body>
