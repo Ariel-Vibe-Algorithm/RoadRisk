@@ -31,12 +31,14 @@ window.RRNative = {
   platform: Capacitor.getPlatform(),
   /** Is the app on the screen? (false while it runs in the background) */
   get active() { return active; },
-  /** Location updates in the foreground and the background. Resolves to the watcher id. */
+  /** Location updates in the foreground and the background. Resolves to the watcher id.
+      A fix every 5 m (about one a second at 20 km/h and up), with heading and speed: the map matching
+      in match.js needs them to tell a highway from a street or a ramp next to it. */
   async watch(onFix, onError) {
     await setup();
     return BackgroundGeolocation.addWatcher(
-      { backgroundTitle: "RoadRisk IL פועל בנסיעה", backgroundMessage: "נתריע כשתיכנסו למוקד תאונות. לחצו כדי לחזור לאפליקציה.", requestPermissions: true, stale: false, distanceFilter: 30 },
-      (loc, err) => err ? onError(err.code) : onFix(loc.latitude, loc.longitude, loc.accuracy, loc.speed));
+      { backgroundTitle: "RoadRisk IL פועל בנסיעה", backgroundMessage: "נתריע כשתיכנסו למוקד תאונות. לחצו כדי לחזור לאפליקציה.", requestPermissions: true, stale: false, distanceFilter: 5 },
+      (loc, err) => err ? onError(err.code) : onFix(loc.latitude, loc.longitude, loc.accuracy, loc.bearing, loc.speed, loc.time));
   },
   unwatch(id) { return BackgroundGeolocation.removeWatcher({ id }); },
   /** A system notification, shown now, with the channel's sound and vibration: for alerts while the app is in the background.

@@ -9,6 +9,8 @@ The page runs the saved severe-accident model itself (model.js): no forecast is 
     from it the way src/roadrisk_model.py does (attach_features), then walks the trees.
 At the end, check_model.mjs (Node) runs model.js and must give predict_cells' numbers.
 The page itself is docs/app/index.html, written by hand.
+The real road lines (roads.bin, read by match.js) come from build_roads.py, which reads data.json:
+run it after this file when the segments change.
 """
 import json
 import shutil
@@ -120,5 +122,5 @@ finally:
 #   segno.make(URL, error="m").save("qr.svg", scale=1, border=2, dark="#172027", light="#fff", omitsize=True)
 PAGES = ROOT.parent / "docs" / "app"
 PAGES.mkdir(exist_ok=True)
-for name in ("index.html", "data.json", "model.bin", "model.js", "logo.svg", "qr.svg"):
+for name in ("index.html", "data.json", "model.bin", "model.js", "match.js", "roads.bin", "logo.svg", "qr.svg"):
     shutil.copy(HERE / name, PAGES / name)

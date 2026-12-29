@@ -78,7 +78,7 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer;backgro
     </div>
   </section>
   <p class="small mute" id="loading">טוען את המפה…</p>
-  <p class="credit mute">נתוני התאונות: <a href="https://www.anyway.co.il" target="_blank" rel="noopener">ANYWAY</a> · <button type="button" class="link" id="limEntry">מגבלות</button></p>
+  <p class="credit mute">נתוני התאונות: <a href="https://www.anyway.co.il" target="_blank" rel="noopener">ANYWAY</a> · מפת הכבישים: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" dir="ltr">© OpenStreetMap</a> · <button type="button" class="link" id="limEntry">מגבלות</button></p>
 </main>
 
 <style>
@@ -125,6 +125,7 @@ button.next:hover{background:rgba(0,0,0,.36)}
 #tools svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#tools [aria-pressed=false]{opacity:.45}
 #key{position:fixed;left:92px;bottom:24px;border-radius:18px;padding:9px 15px;font-size:15px;display:flex;gap:15px}
 #key i{display:inline-block;width:18px;height:5px;border-radius:3px;margin-inline-end:6px;vertical-align:middle}
+#key .osm{color:var(--mute);font-size:12px;align-self:center;text-decoration:none}#key .osm:hover{text-decoration:underline}
 @media(max-width:760px){
 #card{top:auto;bottom:10px;right:10px;left:10px;width:auto;max-height:60dvh}#body{padding:2px 18px 18px}.bar{padding:6px 10px 0}
 #tools{left:10px;top:10px;bottom:auto}#key{left:auto;right:10px;top:10px;bottom:auto;flex-direction:column;gap:2px;padding:8px 12px;font-size:14px}
@@ -175,9 +176,10 @@ button.next:hover{background:rgba(0,0,0,.36)}
 <div id="set" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="setH"><div class="glass"><h2 id="setH">הגדרות</h2><button type="button" class="sw" role="switch" id="swAlerts"><span><b>התראות על מוקדי תאונות</b><small>באנר, רטט, והתראה כשהאפליקציה ברקע</small></span><i></i></button><button type="button" class="sw" role="switch" id="swSound"><span><b>צליל בהתראה</b><small>כבוי: ההתראה מגיעה בלי צליל, עם רטט</small></span><i></i></button><div class="acts"><button type="button" class="pill main" id="setClose">סגירה</button></div></div></div>
 <div id="lim" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="limH"><div class="glass"><h2 id="limH">אפשר לסמוך על זה?</h2><div id="limBody"></div><div class="acts"><button type="button" class="pill main" id="limClose">סגירה</button></div></div></div>
 <div id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askH"><div class="glass"><h2 id="askH">לחזור למסך הראשי?</h2><p class="mute" id="askNote" hidden>המעקב אחרי המיקום וההתראות ייעצרו.</p><div class="acts"><button type="button" class="pill main" id="askYes">כן</button><button type="button" class="pill" id="askNo">לא</button></div></div></div>
-<div id="key" class="glass" hidden><span><i style="background:#ff4d50"></i>מוקד</span><span><i style="background:#c98c4a"></i>מעל הממוצע</span><span><i style="background:#5b6972"></i>מתחת</span></div>
+<div id="key" class="glass" hidden><span><i style="background:#ff4d50"></i>מוקד</span><span><i style="background:#c98c4a"></i>מעל הממוצע</span><span><i style="background:#5b6972"></i>מתחת</span><a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" dir="ltr">© OpenStreetMap</a></div>
 
 <script src="model.js"></script>
+<script src="match.js"></script>
 <script>
 (async()=>{
 const $=id=>document.getElementById(id),still=matchMedia("(prefers-reduced-motion:reduce)");
@@ -186,11 +188,13 @@ const NAT=window.RRNative||null;
 /* "I'm driving" needs a phone (GPS, in the car). ?phone=1 lets a computer in, for testing. */
 const PHONE=!!NAT||/[?&]phone=1\b/.test(location.search)||/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||matchMedia("(pointer:coarse)").matches&&navigator.maxTouchPoints>0;
 $("phoneChip").hidden=PHONE;
-let D,MB;try{[D,MB]=await Promise.all([fetch("data.json").then(r=>r.json()),fetch("model.bin").then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})])}catch(e){$("loading").textContent="הנתונים לא נטענו. נסו לרענן את העמוד.";return}
+/* roads.bin (the roads as they are, from OpenStreetMap) is optional: without it the map keeps the lines between segment centres */
+let D,MB,RB;try{[D,MB,RB]=await Promise.all([fetch("data.json").then(r=>r.json()),fetch("model.bin").then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),fetch("roads.bin").then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)])}catch(e){$("loading").textContent="הנתונים לא נטענו. נסו לרענן את העמוד.";return}
 $("loading").hidden=true;
 
 /* ---------- data ---------- */
 const N=t=>`<span class="n">${t}</span>`,HOT=3,WORD=["לא מוקד","מעל הממוצע","מוקד תאונות"],VAR=["var(--low)","var(--mid)","var(--hot)"];
+const far=d=>d<1?N(Math.max(10,Math.round(d*100)*10))+" מ'":N(d.toFixed(1))+' ק"מ';
 const hrs=b=>`${String(3*b).padStart(2,"0")}:00–${String(3*b+3).padStart(2,"0")}:00`,DAY=["א'–ה'","שישי","שבת"];
 const KX=111.320*Math.cos(31.5*Math.PI/180),KY=110.900,px=lon=>(lon-35)*KX,py=lat=>(31.5-lat)*KY;
 const S=D.segments.map(([road,km,lat,lon,past,jun],i)=>({i,road,km,lat,lon,x:px(lon),y:py(lat),past,jun,v:Array(24).fill(0),week:0}));
@@ -198,6 +202,22 @@ const roads=new Map();S.forEach(s=>{roads.has(s.road)||roads.set(s.road,[]);road
 const chains=[];
 roads.forEach(a=>{let c=[a[0]];for(let i=1;i<a.length;i++){const p=a[i-1],s=a[i];
   if(s.km-p.km<=14&&Math.hypot(s.x-p.x,s.y-p.y)<=Math.max(5,(s.km-p.km)*1.3)){p.next=s;s.prev=p;c.push(s)}else{chains.push(c);c=[s]}}chains.push(c)});
+/* The roads as they are (roads.bin, from OpenStreetMap; match.js reads it). Each segment gets its stretch of road,
+   s.geo: lines of [x, y] in km, km rising, plus the other carriageway where it is a separate way; s.lo: a coarse copy
+   for the far views (km rising, a point every 250 m at most); s.bb: its box. geoLine: each road's km-rising line,
+   for the sample drive, the cars and the road shields. Roads that are not in roads.bin keep the lines between centres. */
+let RD=null;try{RD=RB&&RRMatch.load(RB)}catch(e){RD=null}
+const segAt=(road,km)=>{const a=roads.get(road);return a?a[Math.max(0,Math.min(a.length-1,Math.floor((km-a[0].km)/2)))]:null};
+const geoLine=new Map();
+if(RD)for(let l=0;l<RD.nL&&RD.kind[l]<=1;l++){const r=RD.road[l],k=RD.kind[l],s0=RD.start[l],e=s0+RD.count[l]-1;if(!roads.has(r))continue;let cur=null,pc=null;
+  for(let i=s0;i<e;i++){const s=segAt(r,(RD.KM[i]+RD.KM[i+1])/2);if(s!==cur){cur=s;pc=[[RD.X[i]/1000,RD.Y[i]/1000]];pc.k=k;(s.geo||(s.geo=[])).push(pc)}pc.push([RD.X[i+1]/1000,RD.Y[i+1]/1000]);
+    if(k===0){const L=Math.hypot(RD.X[i+1]-RD.X[i],RD.Y[i+1]-RD.Y[i]);if(RD.AP[i])s.apx=(s.apx||0)+L;else s.real=(s.real||0)+L}}
+  if(k===0){const p=[];let d=0;for(let i=s0;i<=e;i++){const x=RD.X[i]/1000,y=RD.Y[i]/1000;if(p.length)d+=Math.hypot(x-p[p.length-1][0],y-p[p.length-1][1]);p.push([x,y,d,segAt(r,RD.KM[i]),RD.KM[i]])}
+    geoLine.set(r,{p,len:d,road:r,size:new Set(p.map(q=>q[3])).size})}}
+/* the share of segments whose line is mostly approximate (under 90% from OSM): the app never says a driver is on those stretches */
+const APPROX=S.filter(s=>!((s.real||0)>=.9*((s.real||0)+(s.apx||0))&&s.real)).length/S.length;
+S.forEach(s=>{if(!s.geo)return;let a=1e9,b=1e9,c=-1e9,d=-1e9;s.geo.forEach(p=>p.forEach(([x,y])=>{a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}));s.bb=[a,b,c,d];
+  s.lo=s.geo.filter(p=>p.k===0).map(p=>{const q=[p[0]];for(let i=1;i<p.length-1;i++){const l=q[q.length-1];if(Math.hypot(p[i][0]-l[0],p[i][1]-l[1])>.25)q.push(p[i])}q.push(p[p.length-1]);return q});if(!s.lo.length)s.lo=s.geo});
 /* The model runs here (model.js): no forecast is stored. Its inputs come from each segment's accident history
    (data.json). A 3-hour cell (s.v[i], avg[i]) is computed the first time it is needed: the current one at once,
    the others in small steps in the background (prefill). */
@@ -235,15 +255,21 @@ const stage=$("stage"),base=$("base"),top=$("cars"),bc=base.getContext("2d"),tc=
 let W=0,H=0,R=1,fit=1,V={x:0,y:0,k:1},OX=0,OY=0,fly=null,old=null,oldT=0,dirty=true,pins=[];
 const sx=x=>(x-V.x)*V.k+W/2+OX,sy=y=>(y-V.y)*V.k+H/2+OY;
 const homeV=()=>({x:px(35.02),y:py(31.42),k:fit});
-const clamp=()=>{V.k=Math.min(Math.max(V.k,fit*.8),70);V.x=Math.min(Math.max(V.x,-95),95);V.y=Math.min(Math.max(V.y,-225),235)};
+/* zoom (pixels a km): the closest allowed, and the driving view (about 10 km across a phone) */
+const MAXK=160,NAVK=40;
+const clamp=()=>{V.k=Math.min(Math.max(V.k,fit*.8),MAXK);V.x=Math.min(Math.max(V.x,-95),95);V.y=Math.min(Math.max(V.y,-225),235)};
 const poly=(c,rings)=>{c.beginPath();rings.forEach(r=>{r.forEach(([lo,la],i)=>c[i?"lineTo":"moveTo"](sx(px(lo)),sy(py(la))));c.closePath()})};
 const CITY=[["חיפה",32.794,34.989,-1],["טבריה",32.79,35.535,1],["נתניה",32.322,34.853,-1],["תל אביב",32.08,34.775,-1],["ירושלים",31.775,35.215,1],["אשדוד",31.802,34.65,-1],["באר שבע",31.252,34.791,-1],["מצפה רמון",30.61,34.801,-1],["אילת",29.555,34.952,1],["קריית שמונה",33.208,35.57,1]];
 const LIGHT=[0,.1,.55,.9,1,.7,.3,.08],light=()=>LIGHT[st.mode==="org"&&st.goal==="shift"?2*st.shift+1:st.block];
 const mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join()})`;
 const COL=["#5b6972","#c98c4a","#ff4d50"],WID=[1.2,1.9,3.8];
-function seg(c,s){const X=sx(s.x),Y=sy(s.y);
+function seg(c,s){
+  if(s.geo){for(const p of V.k<12?s.lo:s.geo){c.moveTo(sx(p[0][0]),sy(p[0][1]));for(let i=1;i<p.length;i++)c.lineTo(sx(p[i][0]),sy(p[i][1]))}return}
+  const X=sx(s.x),Y=sy(s.y);
   if(s.prev&&s.km-s.prev.km<3){c.moveTo((X+sx(s.prev.x))/2,(Y+sy(s.prev.y))/2);c.lineTo(X,Y)}else c.moveTo(X-.5,Y);
   if(s.next&&s.next.km-s.km<3)c.lineTo((X+sx(s.next.x))/2,(Y+sy(s.next.y))/2);else c.lineTo(X+.5,Y)}
+/* on the screen, or near it */
+const vis=s=>{if(s.bb)return sx(s.bb[2])>-30&&sx(s.bb[0])<W+30&&sy(s.bb[3])>-30&&sy(s.bb[1])<H+30;const X=sx(s.x),Y=sy(s.y);return X>-90&&X<W+90&&Y>-90&&Y<H+90};
 function drawBase(){
   const c=bc,L=light(),z=Math.min(Math.max(Math.sqrt(V.k/2.1),.8),3.2);
   c.setTransform(R,0,0,R,0,0);c.fillStyle=mix([15,21,26],[29,41,49],L);c.fillRect(0,0,W,H);
@@ -251,15 +277,15 @@ function drawBase(){
   poly(c,D.basemap.lakes);c.fillStyle=mix([15,21,26],[29,41,49],L);c.fill();c.stroke();
   c.lineCap=c.lineJoin="round";
   c.beginPath();S.forEach(s=>{if(s.next&&s.next.km-s.km>=3){c.moveTo(sx(s.x),sy(s.y));c.lineTo(sx(s.next.x),sy(s.next.y))}});c.strokeStyle="#5b697266";c.lineWidth=z;c.stroke();
-  if(st.sel&&st.mode==="user"){c.beginPath();roads.get(st.sel.road).forEach(s=>seg(c,s));c.strokeStyle="#ffffffc8";c.lineWidth=5*z+3;c.stroke();c.strokeStyle=mix([28,34,39],[45,53,60],L);c.lineWidth=5*z;c.stroke()}
-  const by=[[],[],[]];S.forEach(s=>{const X=sx(s.x),Y=sy(s.y);if(X>-90&&X<W+90&&Y>-90&&Y<H+90)by[lvl(s)].push(s)});
+  if(st.sel&&st.mode==="user"){c.beginPath();roads.get(st.sel.road).forEach(s=>vis(s)&&seg(c,s));c.strokeStyle="#ffffffc8";c.lineWidth=5*z+3;c.stroke();c.strokeStyle=mix([28,34,39],[45,53,60],L);c.lineWidth=5*z;c.stroke()}
+  const by=[[],[],[]];S.forEach(s=>{if(vis(s))by[lvl(s)].push(s)});
   by.forEach((a,k)=>{c.beginPath();a.forEach(s=>seg(c,s));if(k>1){c.strokeStyle=COL[k]+"33";c.lineWidth=WID[k]*z*2.8;c.stroke()}c.strokeStyle=COL[k];c.lineWidth=WID[k]*z;c.stroke()});
   if(st.mode==="entry")return;
   c.font=`600 ${W<600?13:15}px Assistant,Arial`;c.textBaseline="middle";c.lineWidth=4;c.strokeStyle=mix([20,26,31],[36,46,54],L);c.fillStyle="#dfe5e9";
   CITY.forEach(([t,la,lo,d])=>{const X=sx(px(lo))+d*(12+4*z),Y=sy(py(la));c.textAlign=d>0?"left":"right";c.strokeText(t,X,Y);c.fillText(t,X,Y)})}
 const fade=()=>{if(still.matches||!W)return;old=document.createElement("canvas");old.width=base.width;old.height=base.height;old.getContext("2d").drawImage(base,0,0);oldT=performance.now()};
 
-const lines=chains.map(c=>{let d=0;const p=c.map((s,i)=>{if(i)d+=Math.hypot(s.x-c[i-1].x,s.y-c[i-1].y);return[s.x,s.y,d,s]});return{p,len:d,road:c[0].road,size:c.length}});
+const lines=[...geoLine.values(),...chains.filter(c=>!geoLine.has(c[0].road)).map(c=>{let d=0;const p=c.map((s,i)=>{if(i)d+=Math.hypot(s.x-c[i-1].x,s.y-c[i-1].y);return[s.x,s.y,d,s]});return{p,len:d,road:c[0].road,size:c.length}})];
 const paths=lines.filter(l=>l.size>9),total=paths.reduce((a,p)=>a+p.len,0);
 const shOrder=lines.filter(l=>l.size>2).sort((a,b)=>Math.max(2,String(a.road).length)-Math.max(2,String(b.road).length)||b.len-a.len);
 const pick=()=>{let r=Math.random()*total;for(const p of paths)if((r-=p.len)<0)return p;return paths[0]};
@@ -306,6 +332,7 @@ function drawTop(dt,now){
   if(st.mode==="entry")return;
   drawShields(c);if(st.mode==="org")return drawPins(c);
   if(drive)return carAt(c,sx(drive.x),sy(drive.y),drive.a,2.2,"#ffffff",Math.max(night,.5));
+  if(st.me?.on&&gl&&st.mode==="user"){const p=meAt(now);return carAt(c,sx(p.x),sy(p.y),p.a,2.2,"#ffffff",Math.max(night,.5))}
   const m=st.me||st.sel;if(!m)return;const X=sx(m.x),Y=sy(m.y),q=still.matches?.3:now/1800%1,col=st.me?"#4aa3ff":"#fff";
   c.globalAlpha=(1-q)*.8;c.fillStyle=col;c.beginPath();c.arc(X,Y,11+q*30,0,7);c.fill();c.globalAlpha=1;
   c.fillStyle="#fff";c.beginPath();c.arc(X,Y,11,0,7);c.fill();c.fillStyle=st.me?"#1f7fe8":COL[lvl(st.sel)];c.beginPath();c.arc(X,Y,7.500,0,7);c.fill()}
@@ -316,15 +343,23 @@ function frame(now){const dt=Math.min((now-last)/1000,.1);last=now;
   if(fly){const t=Math.min((now-fly.t)/fly.ms,1),e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,{a,b}=fly;V.k=a.k*Math.pow(b.k/a.k,e);V.x=a.x+(b.x-a.x)*e;V.y=a.y+(b.y-a.y)*e;clamp();dirty=true;if(t>=1)fly=null}
   else if(st.mode==="entry"&&!still.matches){drift+=dt;V={x:-10+7*Math.sin(drift/19),y:-45+34*Math.sin(drift/31),k:fit*2.6};dirty=true}
   if(drive&&!bgNow()){driveStep(dt);simLast=now}
+  else if(st.me?.on&&gl&&st.mode==="user"&&!fly&&performance.now()-touchT>15000){const p=meAt(now),e=Math.min(1,dt*4);
+    if(Math.abs(p.x-V.x)+Math.abs(p.y-V.y)>1e-5){V.x+=(p.x-V.x)*e;V.y+=(p.y-V.y)*e;clamp();dirty=true}}
   if(dirty&&W){drawBase();dirty=false}
   if(W)drawTop(dt,now);requestAnimationFrame(frame)}
 function place(){const ph=W<=760,c=$("card");if(st.mode==="entry"){OX=OY=0}else if(ph){OX=0;OY=-c.offsetHeight/2}else{OX=-(c.offsetWidth+24)/2;OY=0}
   const w=ph?W:W+2*OX,h=ph?H+2*OY:H;fit=Math.max(Math.min(h/440,w/170),.6);dirty=true}
 function size(){const w=innerWidth,h=innerHeight;if(!w||!h)return;const first=!W;W=w;H=h;R=Math.min(devicePixelRatio||1,2);[base,top].forEach(c=>{c.width=W*R;c.height=H*R});place();if(first)V=homeV();clamp()}
 const distTo=(x,y,s)=>{let b=Math.hypot(s.x-x,s.y-y);const p=s.next;if(p){const dx=p.x-s.x,dy=p.y-s.y,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((x-s.x)*dx+(y-s.y)*dy)/L)):0;b=Math.hypot(s.x+dx*t-x,s.y+dy*t-y);if(t>.5)return[b,p]}return[b,s]};
+/* the segment drawn nearest a tap (x, y in km), on its real stretch where it has one: [km away, segment] */
+function tapped(x,y){let b=null;S.forEach(s=>{if(!vis(s))return;let d;
+    if(s.geo){d=1e9;for(const p of s.geo)for(let i=1;i<p.length;i++){const A=p[i-1],B=p[i],dx=B[0]-A[0],dy=B[1]-A[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((x-A[0])*dx+(y-A[1])*dy)/L)):0;d=Math.min(d,Math.hypot(A[0]+dx*t-x,A[1]+dy*t-y))}}
+    else d=distTo(x,y,s)[0];if(!b||d<b[0])b=[d,s]});return b}
+/* where a segment is on the map: the middle of its real stretch, or its centre */
+const spot=s=>{const p=s.geo&&(s.geo.find(q=>q.k===0)||s.geo[0]);return p?{x:p[p.length>>1][0],y:p[p.length>>1][1]}:s};
 /* the nearest roads to a point, closest first: [km away, segment] */
 function nearest(x,y){const m=new Map();S.forEach(s=>{if(Math.abs(s.x-x)>40||Math.abs(s.y-y)>40)return;const r=distTo(x,y,s),o=m.get(s.road);if(!o||r[0]<o[0])m.set(s.road,r)});return[...m.values()].sort((a,b)=>a[0]-b[0])}
-const zoom=(f,X=W/2+OX,Y=H/2+OY)=>{const wx=(X-W/2-OX)/V.k+V.x,wy=(Y-H/2-OY)/V.k+V.y,k=Math.min(Math.max(V.k*f,fit*.8),70);fly=null;V={k,x:wx-(X-W/2-OX)/k,y:wy-(Y-H/2-OY)/k};clamp();dirty=true};
+const zoom=(f,X=W/2+OX,Y=H/2+OY)=>{const wx=(X-W/2-OX)/V.k+V.x,wy=(Y-H/2-OY)/V.k+V.y,k=Math.min(Math.max(V.k*f,fit*.8),MAXK);fly=null;V={k,x:wx-(X-W/2-OX)/k,y:wy-(Y-H/2-OY)/k};clamp();dirty=true};
 const pt=new Map();let moved=0,pinch=0;
 top.addEventListener("pointerdown",e=>{if(st.mode==="entry")return;touchT=performance.now();top.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pinch=0});
 top.addEventListener("pointermove",e=>{const p=[e.clientX,e.clientY],q=pt.get(e.pointerId);if(!q)return;
@@ -335,7 +370,7 @@ top.addEventListener("pointermove",e=>{const p=[e.clientX,e.clientY],q=pt.get(e.
 const up=e=>{const p=pt.get(e.pointerId);pt.delete(e.pointerId);pinch=0;top.classList.remove("drag");if(e.type!=="pointerup"||!p||moved>8)return;
   if(st.mode==="org"){const i=pins.findIndex(q=>Math.hypot(q.sx-p[0],q.sy-p[1])<22);if(i>=0)openPlace(i);return}
   if(st.nav)return;   // while driving, a tap on the map does not change the road; end the drive first
-  const x=(p[0]-W/2-OX)/V.k+V.x,y=(p[1]-H/2-OY)/V.k+V.y,l=nearest(x,y);if(l.length&&l[0][0]*V.k<34){unwatch();show(l[0][1],"pick")}};
+  const x=(p[0]-W/2-OX)/V.k+V.x,y=(p[1]-H/2-OY)/V.k+V.y,l=tapped(x,y);if(l&&l[0]*V.k<34){unwatch();show(l[1],"pick")}};
 top.addEventListener("pointerup",up);top.addEventListener("pointercancel",up);
 top.addEventListener("wheel",e=>{if(st.mode==="entry")return;touchT=performance.now();e.preventDefault();zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX,e.clientY)},{passive:false});
 $("zin").onclick=()=>(touchT=performance.now(),flyTo({x:V.x,y:V.y,k:V.k*1.8},300));$("zout").onclick=()=>(touchT=performance.now(),flyTo({x:V.x,y:V.y,k:V.k/1.8},300));
@@ -344,42 +379,57 @@ $("carsBtn").onclick=()=>{st.cars=!st.cars;$("carsBtn").setAttribute("aria-press
 
 /* ---------- driver ---------- */
 let watch=null,gen=0,lastKm=null,lastRoad=null,touchT=-1e9;
-/* A verdict only for a fix better than ACC metres that lies within ON km of an interurban road's line.
-   97% of CBS accident points (2020-2023) lie within 500 m of the line this app draws between segment centres. */
-const ACC=500,ON=.5;
+/* A verdict only for a fix better than ACC metres. With roads.bin, match.js matches the fix to the road it fits
+   best (distance and heading, over the last fixes), against the interurban roads and every other road near them,
+   so a ramp or a street next to a highway is "not on an interurban road". Without roads.bin (the old rule):
+   the nearest line between segment centres within ON km. */
+const ACC=60,ON=.5;
+let MM=null,gl=null;
+/* the car on the road between fixes: it glides from where it is drawn to the new place in about the time between fixes */
+function glide(x,y,a){const now=performance.now(),p=gl&&st.me?.on?meAt(now):null,far=!p||Math.hypot(p.x-x,p.y-y)>.4;
+  gl={x0:far?x:p.x,y0:far?y:p.y,a0:far||p.a==null?a??0:p.a,x1:x,y1:y,a1:a??(p?p.a:0),t0:now,ms:far?1:Math.min(Math.max(now-gl.t0,300),1500)};st.me={x,y,on:true}}
+function meAt(now){const g=gl,t=Math.max(0,Math.min(1,(now-g.t0)/g.ms));let d=g.a1-g.a0;d=Math.atan2(Math.sin(d),Math.cos(d));return{x:g.x0+(g.x1-g.x0)*t,y:g.y0+(g.y1-g.y0)*t,a:g.a0+d*t}}
 /* stop following the location: the browser's watch, or the installed app's background watcher. gen drops late fixes. */
 const endWatch=()=>{gen++;if(watch?.web!=null)navigator.geolocation.clearWatch(watch.web);watch?.app?.then(id=>id!=null&&NAT.unwatch(id)).catch(()=>{});watch=null};
 const unwatch=()=>{endWatch();st.me=null};
 let held=null;
-function locate(){unwatch();stop();held=null;wasHot=false;st.sel=null;st.how="wait";st.note="";st.dir=0;render();
+function locate(){unwatch();stop();held=null;wasHot=false;if(RD&&!MM)MM=RRMatch.create(RD);MM?.reset();gl=null;st.sel=null;st.how="wait";st.note="";st.dir=0;render();
   if(!NAT&&!navigator.geolocation)return noLoc();let got=false,shown=false;const my=gen;
   const bail=setTimeout(()=>got||noLoc(),NAT?45000:12000);   // the installed app may still be showing permission dialogs
   const fail=()=>{if(my!==gen)return;clearTimeout(bail);if(!got)noLoc()};
   /* during the sample drive a fix is counted and kept, not shown; the last one is shown when the sample drive ends */
-  const fix=(la,lo,ac)=>{if(my!==gen)return;clearTimeout(bail);got=true;noteFix();held=()=>my===gen&&use(la,lo,ac);if(!drive)use(la,lo,ac)};
-  const use=(la,lo,ac)=>{const first=!shown;shown=true;const x=px(lo),y=py(la);
+  const fix=(la,lo,ac,hd,sp,t)=>{if(my!==gen)return;clearTimeout(bail);got=true;noteFix();held=()=>my===gen&&use(la,lo,ac,hd,sp,t);if(!drive)use(la,lo,ac,hd,sp,t)};
+  const use=(la,lo,ac,hd,sp,t)=>{const first=!shown;shown=true;const x=px(lo),y=py(la),was=st.how;
     if(la<29.3||la>33.5||lo<34.1||lo>36){unwatch();st.note="המיקום שלכם מחוץ לאזור המפה.";return noLoc()}
-    st.me={x,y};st.acc=ac;const l=nearest(x,y);if(!l.length)return noLoc();
-    const keep=st.sel&&l.find(a=>a[1].road===st.sel.road&&a[0]<=ON),b=keep||l[0],was=st.how;
-    /* like a navigation app, the map follows the driver unless they moved it in the last 15 seconds */
-    const follow=()=>{if(first||was!==st.how)flyTo({x,y,k:Math.max(V.k,fit*4.5,9)});else if(performance.now()-touchT>15000)flyTo({x,y,k:V.k},600)};
-    if(ac>ACC||b[0]>ON){st.how=ac>ACC?"rough":"off";st.sel=null;st.near=b;st.alts=[];st.dir=0;lastRoad=lastKm=null;render();follow();
-      noteState(ac>ACC?"מיקום לא מדויק":"לא על כביש בין־עירוני");return arrive(null)}
+    st.acc=ac;
+    /* like a navigation app, the map follows the driver unless they moved it in the last 15 seconds
+       (on a road it glides along with the car, in frame()) */
+    const follow=(X,Y)=>{if(first||was!==st.how)flyTo({x:X,y:Y,k:Math.max(V.k,st.nav?NAVK:fit*4.5,9)});else if(!st.me?.on&&performance.now()-touchT>15000)flyTo({x:X,y:Y,k:fly?fly.b.k:V.k},600)};
+    const off=(how,near)=>{st.how=how;st.sel=null;st.near=near;st.alts=[];st.dir=0;st.me={x,y};lastRoad=lastKm=null;render();follow(x,y);
+      noteState(how==="rough"?"מיקום לא מדויק":"לא על כביש בין־עירוני");arrive(null)};
+    if(ac>ACC)return off("rough",null);
+    if(MM){const m=MM.fix({x:x*1000,y:y*1000,acc:ac,heading:hd,speed:sp,t:t||Date.now()});
+      if(!m.road){const q=MM.nearest(x*1000,y*1000);return off("off",q?[q[0]/1000,segAt(q[1],q[2])]:nearest(x,y)[0])}
+      const s=segAt(m.road,m.km);st.dir=m.dir;st.alts=m.alts.map(a=>segAt(a.road,a.km)).filter(Boolean).slice(0,3);
+      glide(m.x/1000,m.y/1000,m.a);show(s,"gps",false);follow(st.me.x,st.me.y);noteState(`כביש ${s.road} ק"מ ${s.km}${lvl(s)===2?", מוקד":""}`);return arrive(s)}
+    const l=nearest(x,y);if(!l.length)return noLoc();
+    const keep=st.sel&&l.find(a=>a[1].road===st.sel.road&&a[0]<=ON),b=keep||l[0];
+    if(b[0]>ON)return off("off",b);
     if(lastRoad===b[1].road&&lastKm!=null&&b[1].km!==lastKm)st.dir=Math.sign(b[1].km-lastKm);
     lastRoad=b[1].road;lastKm=b[1].km;st.alts=l.filter(a=>a[1].road!==b[1].road&&a[0]<=ON).slice(0,3).map(a=>a[1]);
-    show(b[1],"gps",false);follow();noteState(`כביש ${b[1].road} ק"מ ${b[1].km}${lvl(b[1])===2?", מוקד":""}`);arrive(b[1])};
+    st.me={x,y};show(b[1],"gps",false);follow(x,y);noteState(`כביש ${b[1].road} ק"מ ${b[1].km}${lvl(b[1])===2?", מוקד":""}`);arrive(b[1])};
   /* the installed app keeps getting fixes in the background (Android shows a "using your location" notification) */
   if(NAT){log("התחלת מעקב מיקום");watch={app:NAT.watch(fix,code=>{log("שגיאת מיקום: "+code);if(code==="NOT_AUTHORIZED")st.note="לאפליקציה אין הרשאה למיקום. אפשר לאשר אותה בהגדרות הטלפון.";fail()}).catch(e=>{log("המעקב לא התחיל: "+(e?.message||e));fail();return null})}}
-  else watch={web:navigator.geolocation.watchPosition(p=>fix(p.coords.latitude,p.coords.longitude,p.coords.accuracy),fail,{enableHighAccuracy:true,maximumAge:5000,timeout:11000})}}
+  else watch={web:navigator.geolocation.watchPosition(p=>fix(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.heading,p.coords.speed,p.timestamp),fail,{enableHighAccuracy:true,maximumAge:1000,timeout:11000})}}
 function noLoc(){endWatch();st.me=null;if(st.mode!=="user"||st.sel)return;st.nav=st.min=false;st.how="none";render();flyTo(homeV())}
-function show(s,how,move=true){if(how!=="gps"){st.me=null;st.alts=[];st.dir=0}st.sel=s;st.how=how;render();if(move){const m=st.me||s;flyTo({x:m.x,y:m.y,k:Math.max(V.k,fit*4.5,9)})}}
+function show(s,how,move=true){if(how!=="gps"){st.me=null;st.alts=[];st.dir=0}st.sel=s;st.how=how;render();if(move){const m=st.me||spot(s);flyTo({x:m.x,y:m.y,k:Math.max(V.k,fit*4.5,9)})}}
 /* the next hotspot on this road, ahead when we know the direction, otherwise the closest one either way */
 function nextHot(s){const a=roads.get(s.road),i=a.indexOf(s);let best=null;
   for(const d of st.dir?[st.dir]:[1,-1]){let j=i;while(a[j]&&lvl(a[j])===2)j+=d;if(!a[j])continue;while(a[j]&&lvl(a[j])<2)j+=d;if(a[j]){const g=Math.abs(a[j].km-s.km);if(!best||g<best[0])best=[g,a[j]]}}return best}
 /* "נסיעה מכאן": driving mode on the real location. The card folds into a bar at the bottom and the map follows the driver.
    The location is already being followed from the moment "אני בדרך" opens; after a road was picked by hand, it starts again. */
 function goDrive(){st.nav=st.min=true;st.time=st.why=false;touchT=-1e9;log("נסיעה: התחילה");if(!watch)return locate();
-  render();if(st.me)flyTo({x:st.me.x,y:st.me.y,k:Math.max(V.k,fit*4.5,9)})}
+  render();if(st.me)flyTo({x:st.me.x,y:st.me.y,k:Math.max(V.k,NAVK)})}
 function endNav(){st.nav=st.min=false;log("נסיעה: הסתיימה");render()}
 let drive=null,simLast=0;
 /* the sample drive starts a few seconds before a hotspot of this hour, on road 4 if it has one, so the alert always shows.
@@ -396,15 +446,22 @@ function startDrive(){let a=st.sel&&roads.get(st.sel.road),i=a?a.indexOf(st.sel)
   if(!a||k>=a.length||k>i+45)[a,i]=demoStart();if(a.length<4)return;
   if(!watch)locate();
   st.me=null;lastRoad=lastKm=null;wasHot=false;st.dir=1;st.time=st.why=false;st.alts=[];st.nav=st.min=true;touchT=-1e9;
-  drive={road:a,p:i,end:Math.min(a.length-1,i+45),x:a[i].x,y:a[i].y,a:0,first:true,hold:true};simLast=performance.now();
-  st.sel=a[i];st.how="drive";log(`נסיעה לדוגמה: כביש ${a[i].road} מק"מ ${a[i].km}`);render();arrive(a[i]);fly=null;flyTo({x:a[i].x,y:a[i].y,k:Math.max(fit*4.5,11)},600)}
+  const L0=geoLine.get(a[i].road),q0=L0?atKm(L0,a[i].km+1):[a[i].x,a[i].y];
+  drive={road:a,p:i,end:Math.min(a.length-1,i+45),x:q0[0],y:q0[1],a:0,first:true,hold:true};simLast=performance.now();
+  st.sel=a[i];st.how="drive";log(`נסיעה לדוגמה: כביש ${a[i].road} מק"מ ${a[i].km}`);render();arrive(a[i]);fly=null;flyTo({x:q0[0],y:q0[1],k:Math.max(fit*4.5,NAVK)},600)}
+/* a road's km-rising line at km: [x, y, its direction (null on a zero-length step), segment] */
+function atKm(L,km){const a=L.p;let l=0,h=a.length-1;if(km<=a[0][4])h=Math.min(1,h);else if(km>=a[h][4])l=Math.max(0,h-1);else while(h-l>1){const m=l+h>>1;a[m][4]<=km?l=m:h=m}
+  const A=a[l],B=a[h],t=B[4]>A[4]?Math.max(0,Math.min(1,(km-A[4])/(B[4]-A[4]))):0,dx=B[0]-A[0],dy=B[1]-A[1];
+  return[A[0]+dx*t,A[1]+dy*t,Math.hypot(dx,dy)>1e-4?Math.atan2(dy,dx):null,segAt(L.road,km)]}
 function driveStep(dt){const g=drive,a=g.road;if(fly&&g.hold)return;g.hold=false;g.p+=dt*.75;const i=Math.min(Math.floor(g.p),g.end);
   if(i>=g.end){endSim();return}
-  const A=a[i],B=a[i+1],t=g.p-i;g.x=A.x+(B.x-A.x)*t;g.y=A.y+(B.y-A.y)*t;
-  if(Math.hypot(B.x-A.x,B.y-A.y)>.2){let d=Math.atan2(B.y-A.y,B.x-A.x)-g.a;d=Math.atan2(Math.sin(d),Math.cos(d));g.a+=g.first?d:d*Math.min(1,dt*6);g.first=false}
+  const A=a[i],B=a[i+1],t=g.p-i,L=geoLine.get(A.road);let ang=null,c;
+  if(L){const q=atKm(L,A.km+1+2*t);g.x=q[0];g.y=q[1];ang=q[2];c=q[3]}
+  else{g.x=A.x+(B.x-A.x)*t;g.y=A.y+(B.y-A.y)*t;if(Math.hypot(B.x-A.x,B.y-A.y)>.2)ang=Math.atan2(B.y-A.y,B.x-A.x);c=t<.5?A:B}
+  if(ang!=null){let d=ang-g.a;d=Math.atan2(Math.sin(d),Math.cos(d));g.a+=g.first?d:d*Math.min(1,dt*6);g.first=false}
   /* the map follows the car unless the driver moved it in the last 15 seconds */
   if(!fly&&performance.now()-touchT>15000){const e=Math.min(1,dt*4);V.x+=(g.x-V.x)*e;V.y+=(g.y-V.y)*e;clamp()}dirty=true;
-  const c=t<.5?A:B;if(st.sel!==c){st.sel=c;render();arrive(c)}}
+  if(st.sel!==c){st.sel=c;render();arrive(c)}}
 /* end the sample drive, nothing else (leaving the mode, picking a road) */
 function stop(){if(!drive)return;drive=null;st.nav=st.min=false;wasHot=false;st.how="pick";st.dir=0;dirty=true;if(st.mode==="user")render()}
 /* the sample drive ended ("עצירה" or the end of the road): back to the real location */
@@ -473,7 +530,7 @@ function hits(){const e=$("hits");if(!e)return;const q=$("q").value.replace(/\D/
 /* driving mode, folded: one line with the road, the verdict and the next hotspot (or what the location is doing) */
 function peek(s){let a,b="";
   if(s){const l=lvl(s),n=nextHot(s);a=`${sh(s)}<b class="pv">${WORD[l]}</b>`;b=l===2?"האטו ושמרו מרחק":n?`${N(n[0])} ק"מ ${st.dir?"למוקד הבא":"למוקד הקרוב"}`:"אין מוקד בהמשך"}
-  else{const q=st.near;a=`<b class="ps">${st.how==="rough"?"מחכים למיקום מדויק…":st.how==="off"?"לא על כביש בין־עירוני":"מאתר אתכם…"}</b>`;if(st.how==="off"&&q)b=`${N(q[0].toFixed(1))} ק"מ לכביש ${q[1].road}`}
+  else{const q=st.near;a=`<b class="ps">${st.how==="rough"?"מחכים למיקום מדויק…":st.how==="off"?"לא על כביש בין־עירוני":"מאתר אתכם…"}</b>`;if(st.how==="off"&&q)b=`${far(q[0])} לכביש ${q[1].road}`}
   return`<button type="button" class="peek" data-a="open" aria-label="פתיחת הכרטיס">${a}<span class="pn"><span>${b}</span>${drive?"<small>נסיעה לדוגמה</small>":""}</span></button>`}
 function renderUser(){const b=$("body"),s=st.sel;need(idx());if(st.time&&s)need(...[0,1,2,3,4,5,6,7].map(k=>st.day*8+k));
   const navActs=`<div class="acts"><button type="button" class="pill" data-a="min">${I.down}מזעור</button>${drive?`<button type="button" class="pill main" data-a="stop">${I.stop}עצירה</button>`:`<button type="button" class="pill main" data-a="end">${I.stop}סיום נסיעה</button>`}</div>`;
@@ -482,7 +539,7 @@ function renderUser(){const b=$("body"),s=st.sel;need(idx());if(st.time&&s)need(
     const demo=st.nav?navActs:`<div class="acts"><button type="button" class="pill main" data-a="go">${I.nav}נסיעה מכאן</button><button type="button" class="pill" data-a="drive">${I.play}נסיעה לדוגמה</button></div>`,q=st.near;
     b.innerHTML=st.how==="wait"?`<h1 class="head">מאתר אתכם…</h1><p class="mute">אשרו לדפדפן להשתמש במיקום. הוא נשאר במכשיר שלכם ולא נשלח לשום מקום.</p>${demo}`:
     st.how==="rough"?`<h1 class="head">מחכים למיקום מדויק…</h1><p class="mute">המיקום שלכם ידוע כרגע ברדיוס של ${st.acc>=1000?N((st.acc/1000).toFixed(1))+' ק"מ':N(Math.round(st.acc))+" מ'"}. כשהדיוק יהיה טוב מ־${N(ACC)} מ', נגיד מה המצב בכביש שאתם נוסעים בו.</p>${demo}`:
-    st.how==="off"?`<h1 class="head">אתם לא על כביש בין־עירוני</h1><p class="mute">כשתעלו על כביש בין־עירוני, נגיד מה המצב בו.</p><button type="button" class="next" data-seg="${q[1].i}"><b>${N(q[0].toFixed(1))} ק"מ</b><span>עד הכביש הבין־עירוני הקרוב, כביש ${q[1].road} ק"מ ${N(q[1].km)}</span></button>${demo}`:
+    st.how==="off"?`<h1 class="head">אתם לא על כביש בין־עירוני</h1><p class="mute">כשתעלו על כביש בין־עירוני, נגיד מה המצב בו.</p><button type="button" class="next" data-seg="${q[1].i}"><b>${far(q[0])}</b><span>עד הכביש הבין־עירוני הקרוב, כביש ${q[1].road} ק"מ ${N(q[1].km)}</span></button>${demo}`:
     `<h1 class="head">איפה אתם?</h1><p class="mute">${st.note||"לא קיבלנו את המיקום שלכם."} לחצו על הכביש שלכם במפה.</p><div style="margin-top:14px">${FIND}</div><div class="acts"><button type="button" class="pill main" data-a="drive">${I.play}נסיעה לדוגמה</button><button type="button" class="pill" data-a="locate">${I.pin}נסו שוב</button></div>`;return}
   const l=lvl(s),r=ratio(s),n=nextHot(s),c=nowT(),v=s.v[idx()];
   $("card").style.setProperty("--v",VAR[l]);
@@ -505,7 +562,7 @@ function renderUser(){const b=$("body"),s=st.sel;need(idx());if(st.time&&s)need(
 /* ---------- organisation ---------- */
 const SHIFT=["לילה","בוקר","צהריים","ערב"],SH_H=["00–06","06–12","12–18","18–24"];
 /* places: the strongest stretches of up to 6 km (3 neighbouring segments), none within 5 km of another */
-function places(n){const w=[];chains.forEach(c=>c.forEach((s,i)=>{const g=[s];while(g.length<3&&c[i+g.length]&&c[i+g.length].km===g[g.length-1].km+2)g.push(c[i+g.length]);const m=g[Math.floor(g.length/2)];w.push({g,v:g.reduce((t,q)=>t+orgVal(q),0),x:m.x,y:m.y,road:s.road,from:g[0].km,to:g[g.length-1].km+2,s:m})}));
+function places(n){const w=[];chains.forEach(c=>c.forEach((s,i)=>{const g=[s];while(g.length<3&&c[i+g.length]&&c[i+g.length].km===g[g.length-1].km+2)g.push(c[i+g.length]);const m=g[Math.floor(g.length/2)];w.push({g,v:g.reduce((t,q)=>t+orgVal(q),0),x:spot(m).x,y:spot(m).y,road:s.road,from:g[0].km,to:g[g.length-1].km+2,s:m})}));
   w.sort((a,b)=>b.v-a.v);const out=[];for(const p of w){if(out.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>5&&!q.g.some(z=>p.g.includes(z))))out.push(p);if(out.length===n)break}return out}
 const listText=()=>`RoadRisk IL, ${st.goal==="year"?"כל השנה":DAY[st.day]+" "+SHIFT[st.shift]+" "+SH_H[st.shift]}\n`+pins.map((p,i)=>`${i+1}. כביש ${p.road}, ק"מ ${p.from}-${p.to}`).join("\n");
 function renderOrg(){const all=S.reduce((t,s)=>t+orgVal(s),0);orgAvg=all/S.length;pins=places(st.count);
@@ -564,13 +621,13 @@ $("swSound").onclick=()=>{st.sound=!st.sound;saveSet();if(st.sound)chime()};
 function openLim(){const M=D.model,A='<a href="https://www.anyway.co.il" target="_blank" rel="noopener">ANYWAY</a>';
   $("limBody").innerHTML=`<div class="why" style="margin-top:0"><ul><li><span>5% מהמקומות והשעות שהמודל סימן הכילו, ב-${M.test_year}</span><b>${N(Math.round(100*M.top5)+"%")}</b></li><li><span>אותו מבחן, לפי ספירת תאונות עבר בלבד</span><b>${N(Math.round(100*M.top5_rule)+"%")}</b></li><li><span>כמה תאונות קשות המודל צפה ל-${M.test_year}, מתוך מה שהיה בפועל</span><b>${N(Math.round(100*M.ratio)+"%")}</b></li></ul>
   <p>המספרים הם אחוז מהתאונות הקשות של ${M.test_year}, שנה שהמודל לא ראה. כלומר המוקדים אמיתיים, אבל בבחירת המוקדים המודל לא טוב מספירה פשוטה.</p></div>
-  <p class="lab">המגבלות</p><ul class="limits"><li>זה לא הסיכון האישי שלכם. אין לנו נתוני נפח תנועה, ובכביש עמוס יש יותר תאונות.</li><li>אין בנתונים עבודות בכביש, מזג אוויר או מה שקורה היום בכביש. התחזית לומדת מתאונות קשות וקטלניות שדווחו ב-${N(D.years.join("–"))}.</li><li>"מוקד" הוא קטע של 2 ק"מ שבו המודל צופה לפחות פי ${HOT} תאונות קשות מקטע ממוצע באותן שעות.</li><li>ב"אני בדרך" נגיד מה המצב רק כשהמיקום מדויק מ-${N(ACC)} מ' ואתם עד ${N(ACC)} מ' מכביש בין-עירוני.</li></ul>
-  <p class="lab">מקור הנתונים</p><p class="small mute">תאונות קשות וקטלניות: ${A}. החלוקה לקטעים של 2 ק"מ: קובצי תאונות הדרכים של הלמ"ס.</p>`;sheet("lim")}
+  <p class="lab">המגבלות</p><ul class="limits"><li>זה לא הסיכון האישי שלכם. אין לנו נתוני נפח תנועה, ובכביש עמוס יש יותר תאונות.</li><li>אין בנתונים עבודות בכביש, מזג אוויר או מה שקורה היום בכביש. התחזית לומדת מתאונות קשות וקטלניות שדווחו ב-${N(D.years.join("–"))}.</li><li>"מוקד" הוא קטע של 2 ק"מ שבו המודל צופה לפחות פי ${HOT} תאונות קשות מקטע ממוצע באותן שעות.</li><li>${RD?`ב"אני בדרך" המיקום מותאם למפת הכבישים, לפי המרחק מהכביש וכיוון הנסיעה בשניות האחרונות. נגיד שאתם על כביש בין-עירוני רק כשהמיקום מדויק מ-${N(ACC)} מ' ומתאים לכביש יותר מאשר לדרך אחרת לידו, כמו מחלף, כביש שירות או רחוב. בכ-${N(Math.round(100*APPROX)+"%")} מהקטעים קו הכביש משוער (אין לו מספר במפה), ושם לא נגיד שאתם עליו.`:`ב"אני בדרך" נגיד מה המצב רק כשהמיקום מדויק מ-${N(ACC)} מ' ואתם עד ${N(ON*1000)} מ' מהקו המשוער של כביש בין-עירוני.`}</li></ul>
+  <p class="lab">מקור הנתונים</p><p class="small mute">תאונות קשות וקטלניות: ${A}. החלוקה לקטעים של 2 ק"מ: קובצי תאונות הדרכים של הלמ"ס. מפת הכבישים: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" dir="ltr">© OpenStreetMap contributors</a>, ברישיון ODbL.</p>`;sheet("lim")}
 $("limBtn").onclick=openLim;$("limEntry").onclick=openLim;$("limClose").onclick=()=>{$("lim").hidden=true};
 document.querySelectorAll(".sheet").forEach(e=>e.addEventListener("click",x=>{if(x.target===e)e.hidden=true}));
 $("alert").onclick=()=>{$("alert").hidden=true};
 $("body").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-  if(d.seg){const s=S[+d.seg],g=st.how==="gps"&&st.alts.includes(s);if(drive)stop();if(g){st.sel=s;lastRoad=s.road;lastKm=s.km;st.alts=[];render()}else{st.nav=st.min=false;unwatch();show(s,"pick")}}
+  if(d.seg){const s=S[+d.seg],g=st.how==="gps"&&st.alts.includes(s);if(drive)stop();if(g){st.sel=s;lastRoad=s.road;lastKm=s.km;st.alts=[];MM?.prefer(s.road);render()}else{st.nav=st.min=false;unwatch();show(s,"pick")}}
   else if(d.road){need(idx());const a=roads.get(+d.road);show(a.reduce((m,s)=>s.v[idx()]>m.v[idx()]?s:m),"pick")}
   else if(d.place)openPlace(+d.place);
   else if(d.day){fade();st.day=+d.day;st.now=false;st.open=-1;render();if(st.mode==="org")frameOrg()}
