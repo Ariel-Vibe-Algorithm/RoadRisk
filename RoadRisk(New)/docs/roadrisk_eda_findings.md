@@ -2,7 +2,7 @@
 
 Notebook: [notebooks/roadrisk_eda.ipynb](../notebooks/roadrisk_eda.ipynb). Data code: [src/roadrisk_data.py](../src/roadrisk_data.py).
 
-**Status:** possible pivot from FlyCheck. Not yet decided by the team.
+**Status:** written before the team decided on the pivot from FlyCheck. On 30.11 the team chose RoadRisk.
 
 ## Question and y
 
