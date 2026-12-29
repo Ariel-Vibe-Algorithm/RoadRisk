@@ -1,5 +1,8 @@
 # Vibe Coding with Claude: team project (Ariel University, Fall 2026)
 
+> **The app: <https://ariel-vibe-algorithm.github.io/RoadRisk/app/>**
+> RoadRisk IL, our product: where severe and fatal accidents are expected on Israel's interurban roads, by place, hours and day type.
+>
 > **M3 page: <https://ariel-vibe-algorithm.github.io/RoadRisk/>**
 > Our chosen model for severe and fatal accidents, how it compares with the simple rule on 2024, and 30 test rows with one the model got wrong.
 
@@ -13,13 +16,16 @@ The project lives in one self-contained folder, with its own code, tests, data a
 
 **Why we switched:** FlyCheck had only 889 labelled flights from 10 days. Seasonality could not be learned, and no model beat a simple baseline. RoadRisk has 16,316 interurban accidents from 5 years. See [WORKLOG.md](WORKLOG.md), entry of 29.11.2026 (in Hebrew).
 
-## Demo
+## The app
 
-The RoadRisk IL app: pick a road, a segment, a day type and hours, and see how many severe or fatal accidents the model expects there. The other tabs show the segments with the most expected severe accidents, and the model card.
+**<https://ariel-vibe-algorithm.github.io/RoadRisk/app/>** runs in the browser, with no server and no sign-in. The entry screen offers two modes:
 
-![The RoadRisk IL app: checking a segment, switching to Friday, the top segments and the model card](docs/media/app_demo.gif)
+- **אני בדרך (I'm on the road), on a phone:** from the phone's location and the time, it says whether you are in an accident hotspot right now, and how far the next one is. Entering a hotspot triggers an alert. The location stays on the phone. Without a location you can pick a road on the map, or run a sample drive. On a computer this mode shows a QR code to open the app on a phone.
+- **אני מארגון (I'm from an organisation):** the places with the most expected severe and fatal accidents, so road-safety bodies know where to focus.
 
-## Running a project
+All the numbers come from our saved model of severe and fatal accidents. The data, the model and its evaluation are in [RoadRisk(New)/README.md](RoadRisk(New)/README.md). An installable Android version, with alerts while the app is in the background, is in PR #24 (`RoadRisk(New)/mobile/`).
+
+## Running the project
 
 **New here? See [QUICKSTART.md](QUICKSTART.md)**: setup, tests, the app and common errors, step by step.
 
@@ -31,6 +37,7 @@ python -m venv .venv
 cd "RoadRisk(New)"
 python -m pip install -r requirements.txt
 python -m pytest
+python -m http.server 8000 --directory ..\docs   # the app locally: http://localhost:8000/app/
 ```
 
 ## Team

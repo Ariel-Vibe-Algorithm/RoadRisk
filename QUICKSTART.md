@@ -29,13 +29,19 @@ python -m pytest
 
 All tests should pass. They need no raw data.
 
-## 3. Run the app
+## 3. Open the app
+
+The app is online: <https://ariel-vibe-algorithm.github.io/RoadRisk/app/>. To run it locally, serve the `docs/` folder at the repo root:
 
 ```powershell
-streamlit run app.py
+python -m http.server 8000 --directory ..\docs
 ```
 
-It opens in the browser. The app needs only `models/roadrisk_severe_model.joblib` and `models/roadrisk_severe_metrics.json`, which are in the repo.
+Then open <http://localhost:8000/app/>. To rebuild the app's files from the saved model (no raw data needed):
+
+```powershell
+python docs/app/build.py
+```
 
 ## 4. Rebuild the M3 page (optional)
 
@@ -53,6 +59,6 @@ The raw CBS and ANYWAY files are downloaded by hand into `RoadRisk(New)/data/raw
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `No module named pytest` (or `streamlit`, `sklearn`) | The packages went into a different Python than the one running | Activate `.venv` (step 1), then install again (step 2) |
+| `No module named pytest` (or `sklearn`) | The packages went into a different Python than the one running | Activate `.venv` (step 1), then install again (step 2) |
 | `running scripts is disabled on this system` | PowerShell execution policy | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | `python -m pip install` lists paths outside `.venv` | `.venv` is not active | Check that the prompt starts with `(.venv)` |
