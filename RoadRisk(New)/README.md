@@ -10,6 +10,7 @@ The product is the web app on GitHub Pages: **<https://ariel-vibe-algorithm.gith
 
 - **The numbers** come from the saved model of severe and fatal accidents (`models/roadrisk_severe_model.joblib`, see [below](#the-model-in-the-app-severe-and-fatal-accidents)).
 - **The code:** the page is `docs/app/index.html`. `python docs/app/build.py` rebuilds the app's files from the saved model (no raw data needed) and copies them to `docs/app/` at the repo root, which GitHub Pages serves.
+- **The roads on the map** come from OpenStreetMap (`docs/app/roads.bin`, built by `python docs/app/build_roads.py`). In "אני בדרך", `docs/app/match.js` matches each location to the road it fits best, by distance and direction of travel, against the interurban roads and the other roads next to them (ramps, service roads, streets). So a street next to a highway counts as "not on an interurban road". `node docs/app/check_match.mjs` tests it on simulated drives. On about 13% of the segments OSM has no way with the road's number: the line there is approximate, and the app never says a driver is on it.
 
 ## The problem
 
@@ -28,6 +29,8 @@ Two sources. **ANYWAY** gives the accidents that the app's model counts: severe 
 | **Used** | The interurban accidents of 2015–2024, merged from people into accidents and placed on the CBS segments by the nearest CBS accident on the same road (`src/roadrisk_anyway.py`). 2025–2026 are held out and not loaded | 16,316 interurban accidents with a road number and km. They define the 3,120 segments and place the ANYWAY accidents. The first M3 model counted them directly |
 | **License** | Not checked yet (open question 8 in [WORKLOG.md](../WORKLOG.md)). The app credits ANYWAY | On the portal: Other (Open). The CBS PUF page restricts redistribution, so the CBS-derived parquet files stay out of git (an open question) |
 | **Download** | Manual, into `data/raw/roadrisk/dataAccidents/` (git-ignored), then `python -m src.roadrisk_anyway` | Manual. For each year, download `data - <year>` and `Dictionary - <year>` into `data/raw/roadrisk/` (git-ignored), then run `python -m src.roadrisk_data` |
+
+**The road lines in the app: OpenStreetMap.** © OpenStreetMap contributors, <https://www.openstreetmap.org/copyright>. `python docs/app/build_roads.py` downloads the numbered roads and the drivable roads within 120 m of them from the Overpass API, once, into `data/raw/osm/` (git-ignored), and builds `docs/app/roads.bin`. OSM data is under the Open Database License (ODbL): the app credits OpenStreetMap on the map, on the entry screen and in the limitations window, and **`docs/app/roads.bin`, a database derived from OSM, is available under the ODbL**. It holds road geometry only, no accident data.
 
 ## y and task
 
@@ -154,6 +157,8 @@ python -m src.roadrisk_anyway      # ANYWAY exports -> severe/fatal accidents on
 python -m src.roadrisk_severe_model  # the app's model: models/roadrisk_severe_model.joblib
 python -m pytest                   # tests
 python docs/app/build.py           # the app's files from the saved model -> docs/app/ at the repo root
+python docs/app/build_roads.py     # road lines from OpenStreetMap -> docs/app/roads.bin (after build.py: it reads data.json)
+node docs/app/check_match.mjs      # map matching (match.js) on simulated drives
 python -m http.server 8000 --directory ../docs   # the app locally: http://localhost:8000/app/
 jupyter notebook notebooks/roadrisk_eda.ipynb
 ```
@@ -166,7 +171,7 @@ jupyter notebook notebooks/roadrisk_eda.ipynb
 | `src/roadrisk_model.py` | M3: leakage-safe features, 3 models vs baseline, saved pipeline, inference |
 | `src/roadrisk_anyway.py` | ANYWAY exports -> severe/fatal accidents placed on the CBS segments |
 | `src/roadrisk_severe_model.py` | The app's model: severe and fatal accidents, M3 features and algorithms, 2015–2024 |
-| `docs/app/` | The app: the page (`index.html`) and `build.py`, which builds its files from the saved model |
+| `docs/app/` | The app: the page (`index.html`); `build.py`, which builds its files from the saved model; `build_roads.py` (road lines from OpenStreetMap, `roads.bin`); `match.js` (matches the location to a road) and its test, `check_match.mjs` |
 | `tests/` | Tests on synthetic rows, including a no-leakage test |
 | `notebooks/roadrisk_eda.ipynb` | EDA: column types, quality, distributions, correlation and leakage, baseline |
 | `docs/roadrisk_eda_findings.md` | All conclusions in one file |
