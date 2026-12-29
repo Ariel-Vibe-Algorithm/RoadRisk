@@ -3,12 +3,13 @@
 > **M3 page: <https://ariel-vibe-algorithm.github.io/RoadRisk/>**
 > Our chosen model for severe and fatal accidents, how it compares with the simple rule on 2024, and 30 test rows with one the model got wrong.
 
-The repository holds two projects. Each folder is self-contained, with its own code, tests, data and README.
+The project lives in one self-contained folder, with its own code, tests, data and README.
 
 | Folder | Project | Status |
 |---|---|---|
 | [`RoadRisk(New)/`](RoadRisk(New)/README.md) | **RoadRisk IL**: expected severe and fatal road accidents on Israel's interurban roads, by 2-km segment, hours and day type (CBS segments, ANYWAY accidents 2015–2024; the first model, 29.11, used all CBS injury accidents 2020–2024) | Active since 29.11.2026 |
-| [`flycheck(Old)/`](flycheck(Old)/README.md) | **FlyCheck**: flight-delay risk and airport congestion for departures from Ben Gurion Airport. M1 and M2 were submitted on this project | Archived |
+
+**The previous project, FlyCheck** (flight-delay risk at Ben Gurion Airport; M1 and M2 were submitted on it), was removed from `main` on 29.12.2026. It stays in the git history, and its M2 state is in the branch [`flycheck-archive`](https://github.com/Ariel-Vibe-Algorithm/RoadRisk/tree/flycheck-archive).
 
 **Why we switched:** FlyCheck had only 889 labelled flights from 10 days. Seasonality could not be learned, and no model beat a simple baseline. RoadRisk has 16,316 interurban accidents from 5 years. See [WORKLOG.md](WORKLOG.md), entry of 29.11.2026 (in Hebrew).
 
@@ -27,7 +28,7 @@ In short (PowerShell, from the repository root):
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1    # macOS/Linux: source .venv/bin/activate
-cd "RoadRisk(New)"            # or "flycheck(Old)"
+cd "RoadRisk(New)"
 python -m pip install -r requirements.txt
 python -m pytest
 ```
