@@ -62,12 +62,19 @@ function noisy(p, v) {
   return p.map((q, k) => { if (k) { ex = .8 * ex + gauss() * 3; ey = .8 * ey + gauss() * 3; }
     return { x: q.x + ex, y: q.y + ey, acc: 8, heading: (q.h + gauss() * 4 + 360) % 360, speed: v, t: k * 1000 }; });
 }
-/* distance from (x, y) to the nearest interurban step that runs within 20 degrees of heading h */
+/* distance from (x, y) to the nearest interurban step that runs within 20 degrees of heading h
+   (the real steps on a 400 m grid) */
+const GRID = new Map();
+for (let i = 0; i < R.K - 1; i++) {
+  if (R.line[i + 1] !== R.line[i] || !real(i)) continue;
+  const k = Math.floor(R.X[i] / 400) + "," + Math.floor(R.Y[i] / 400);
+  if (!GRID.has(k)) GRID.set(k, []);
+  GRID.get(k).push(i);
+}
 function parallelGap(x, y, h) {
   let best = Infinity;
-  const u = [Math.sin(h * Math.PI / 180), -Math.cos(h * Math.PI / 180)];
-  for (let i = 0; i < R.K - 1; i++) {
-    if (R.line[i + 1] !== R.line[i] || !real(i)) continue;
+  const u = [Math.sin(h * Math.PI / 180), -Math.cos(h * Math.PI / 180)], cx = Math.floor(x / 400), cy = Math.floor(y / 400);
+  for (let gx = cx - 2; gx <= cx + 2; gx++) for (let gy = cy - 2; gy <= cy + 2; gy++) for (const i of GRID.get(gx + "," + gy) || []) {
     if (Math.abs(R.X[i] - x) > 400 || Math.abs(R.Y[i] - y) > 400) continue;
     const ex = R.X[i + 1] - R.X[i], ey = R.Y[i + 1] - R.Y[i], L = ex * ex + ey * ey;
     if (!L || Math.abs(u[0] * ex + u[1] * ey) / Math.sqrt(L) < Math.cos(20 * Math.PI / 180)) continue;
