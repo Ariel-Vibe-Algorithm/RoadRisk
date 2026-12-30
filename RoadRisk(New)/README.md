@@ -6,7 +6,7 @@
 
 ## The app
 
-The product is the web app on GitHub Pages: **<https://ariel-vibe-algorithm.github.io/RoadRisk/app/>**. What it shows, in its two modes ("אני בדרך" and "אני מארגון"), is described in the [root README](../README.md#the-app).
+The product is the web app on GitHub Pages: **<https://ariel-vibe-algorithm.github.io/RoadRisk/app/>**. What it shows, in its two modes ("אני בדרך" and "סטטיסטיקות"), is described in the [root README](../README.md#the-app).
 
 - **The numbers** come from the saved model of severe and fatal accidents (`models/roadrisk_severe_model.joblib`, see [below](#the-model-in-the-app-severe-and-fatal-accidents)).
 - **The code:** the page is `docs/app/index.html`. `python docs/app/build.py` rebuilds the app's files from the saved model (no raw data needed) and copies them to `docs/app/` at the repo root, which GitHub Pages serves.
