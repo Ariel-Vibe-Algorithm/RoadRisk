@@ -539,29 +539,35 @@ function goDrive(){st.nav=st.min=true;st.time=st.why=false;touchT=-1e9;log("נס
 function endNav(){st.nav=st.min=false;log("נסיעה: הסתיימה");render()}
 let drive=null,simLast=0;
 /* the sample drive starts a few seconds before a hotspot of this hour, on road 4 if it has one, so the alert always shows.
-   lead: how many segments before the hotspot (8 first, about 10 seconds, time enough to leave the app and get the alert in the background) */
+   lead: how many segments before the hotspot (8 first, about 10 seconds, time enough to leave the app and get the alert in the background).
+   It looks for hotspots of the threshold before 30.12 (DEMO_HOT, 3 times the average), so it starts where it did before HOT went up to 4 */
+const DEMO_HOT=3,hot3=s=>ratio(s)>=DEMO_HOT;
 function demoStart(){needAll();for(const n of[8,5])for(const r of[4,...rank]){const a=roads.get(r);
-    for(let i=0;i+n+15<a.length;i++){let ok=lvl(a[i+n])===2;for(let k=0;ok&&k<n;k++)ok=lvl(a[i+k])<2&&a[i+k+1].km-a[i+k].km===2;if(ok)return[a,i]}}
+    for(let i=0;i+n+15<a.length;i++){let ok=hot3(a[i+n]);for(let k=0;ok&&k<n;k++)ok=!hot3(a[i+k])&&a[i+k+1].km-a[i+k].km===2;if(ok)return[a,i]}}
   const a=roads.get(4);return[a,Math.max(0,a.findIndex(q=>q.km>=70))]}
-/* "נסיעה לדוגמה": a dot drives along a road and the alerts work as in a real drive, also with the app in the background.
-   It starts where the card is: the point chosen on the map, or the driver's place on the road, and drives up to 90 km
-   (1.5 km a second) towards the nearer hotspot ahead, or, with none in reach, the way with more road. With nothing on
-   the card it starts from demoStart.
+/* "נסיעה לדוגמה": a dot drives along a road at 1.5 km a second, and the alerts work as in a real drive, also with the app in the background.
+   From a point tapped on the map it starts there and drives up to 90 km towards the nearer hotspot ahead, or, with none
+   in reach, the way with more road; the map zooms to NAVK.
+   Without a tapped point it starts as it did before 30.12: from the segment on the card if the way up the km enters a
+   hotspot 6 to 45 segments on, otherwise from demoStart; it drives up the km for 45 segments (90 km), and the map zooms to NAV0.
    The location watcher stays on (in the installed app it keeps the app running in the background); its fixes are held until the end. */
-const SIMV=1.5;
-function startDrive(){const s=st.sel;let road,km,d=1;
-  if(s){road=s.road;km=kmOn(s);const a=roads.get(road),lo=a[0].km,hi=a[a.length-1].km+2,up=hotFrom(s,km,1),dn=hotFrom(s,km,-1),ok=h=>h&&h[0]<=80;
+const SIMV=1.5,NAV0=40;
+function startDrive(){const s=st.sel,tap=!!(s&&st.pt);let road,km,d=1,end=null;
+  if(tap){road=s.road;km=st.pt.km;const a=roads.get(road),lo=a[0].km,hi=a[a.length-1].km+2,up=hotFrom(s,km,1),dn=hotFrom(s,km,-1),ok=h=>h&&h[0]<=80;
     d=ok(up)&&(!ok(dn)||up[0]<=dn[0])?1:ok(dn)?-1:hi-km>=km-lo?1:-1}
-  else{const[a,i]=demoStart();road=a[i].road;km=a[i].km+1}
+  else{let a=s&&roads.get(s.road),i=a?a.indexOf(s):-1,k=i+6;
+    if(a)while(k<a.length&&k<=i+45&&!(hot3(a[k])&&!hot3(a[k-1])))k++;
+    if(!a||k>=a.length||k>i+45)[a,i]=demoStart();
+    road=a[i].road;km=a[i].km+1;end=a[Math.min(a.length-1,i+45)].km+1}
   const a=roads.get(road),L=geoLine.get(road);let lo=a[0].km,hi=a[a.length-1].km+2;
   if(L){lo=Math.max(lo,L.p[0][4]);hi=Math.min(hi,L.p[L.p.length-1][4])}   // where the road's line goes
-  km=Math.max(lo,Math.min(hi,km));const end=d>0?Math.min(hi,km+90):Math.max(lo,km-90);if(Math.abs(end-km)<1)return;
+  km=Math.max(lo,Math.min(hi,km));end=end==null?(d>0?Math.min(hi,km+90):Math.max(lo,km-90)):Math.min(hi,end);if(Math.abs(end-km)<1)return;
   if(!watch)locate();
   st.me=null;st.pt=null;lastRoad=lastKm=null;wasHot=false;st.dir=d;st.km=km;dirRoad=0;st.time=st.why=false;st.alts=[];st.nav=st.min=true;touchT=-1e9;
   const q0=simAt(road,a,km,d),c=segAt(road,km);
   drive={r:road,segs:a,km,d,end,x:q0[0],y:q0[1],a:q0[2]??0,first:true,hold:true};simLast=performance.now();
   st.sel=c;st.how="drive";log(`נסיעה לדוגמה: כביש ${road} מק"מ ${km.toFixed(1)}`);render();arrive(c);fly=null;
-  const[x,y]=ahead(q0[0],q0[1],drive.a);flyTo({x,y,k:Math.max(V.k,fit*4.5,st.up?UPK:NAVK)},600)}
+  const[x,y]=ahead(q0[0],q0[1],drive.a);flyTo({x,y,k:st.up?Math.max(V.k,UPK):tap?Math.max(V.k,fit*4.5,NAVK):Math.max(fit*4.5,NAV0)},600)}
 /* the sample drive's place at km, going d: [x, y, direction or null]. On the road's line, or between segment centres */
 function simAt(road,a,km,d){const L=geoLine.get(road);
   if(L){const q=atKm(L,km);return[q[0],q[1],q[2]==null?null:d>0?q[2]:q[2]+Math.PI]}
