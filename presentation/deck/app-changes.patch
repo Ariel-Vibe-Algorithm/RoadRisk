@@ -1,0 +1,115 @@
+--- a/docs/app/index.html
++++ b/presentation/deck/app/index.html
+@@ -6,8 +6,7 @@
+ <meta name="claude:search" content="A road-safety app over a dark live map of Israel. The start screen offers two choices: a driver, who gets one verdict for the road they are on right now and the next accident hotspot ahead, or an organisation, which gets the few places to focus on for a shift or a year. Frosted liquid-glass cards, small moving cars, Hebrew, right-to-left.">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <link rel="icon" type="image/svg+xml" href="logo.svg">
+-<link rel="preconnect" href="https://fonts.googleapis.com">
+-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
++<style>@font-face{font-family:Rubik;font-weight:500;src:url(fonts/rubik-500.woff2)}@font-face{font-family:Rubik;font-weight:700;src:url(fonts/rubik-700.woff2)}@font-face{font-family:Assistant;font-weight:400;src:url(fonts/assistant-400.woff2)}@font-face{font-family:Assistant;font-weight:600;src:url(fonts/assistant-600.woff2)}@font-face{font-family:Assistant;font-weight:700;src:url(fonts/assistant-700.woff2)}</style>
+ <style>
+ /* One answer at a time, on glass over the night map. The verdict's colour is the only strong colour on the card. */
+ :root{color-scheme:dark;--ink:#fff;--mute:#c6d0d8;--hot:#ff4d50;--mid:#ffb648;--low:#9cc3d6;--tint:22,29,35}
+@@ -178,7 +177,7 @@
+ <div id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askH"><div class="glass"><h2 id="askH">לחזור למסך הראשי?</h2><p class="mute" id="askNote" hidden>המעקב אחרי המיקום וההתראות ייעצרו.</p><div class="acts"><button type="button" class="pill main" id="askYes">כן</button><button type="button" class="pill" id="askNo">לא</button></div></div></div>
+ <div id="key" class="glass" hidden><span><i style="background:#ff4d50"></i>מוקד</span><span><i style="background:#c98c4a"></i>מעל הממוצע</span><span><i style="background:#5b6972"></i>מתחת</span><a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" dir="ltr">© OpenStreetMap</a></div>
+ 
+-<script src="model.js"></script>
++<script src="model.bin.js"></script><script src="roads.bin.js"></script><script src="model.js"></script>
+ <script src="match.js"></script>
+ <script>
+ (async()=>{
+@@ -186,10 +185,11 @@
+ /* In the installed app (mobile/, Capacitor) native.js sets window.RRNative: background location and system notifications. */
+ const NAT=window.RRNative||null;
+ /* "I'm driving" needs a phone (GPS, in the car). ?phone=1 lets a computer in, for testing. */
+-const PHONE=!!NAT||/[?&]phone=1\b/.test(location.search)||/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||matchMedia("(pointer:coarse)").matches&&navigator.maxTouchPoints>0;
++const PHONE=!!NAT||parent!==window||/[?&]phone=1\b/.test(location.search)||/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||matchMedia("(pointer:coarse)").matches&&navigator.maxTouchPoints>0;
+ $("phoneChip").hidden=PHONE;
+ /* roads.bin (the roads as they are, from OpenStreetMap) is optional: without it the map keeps the lines between segment centres */
+-let D,MB,RB;try{[D,MB,RB]=await Promise.all([fetch("data.json").then(r=>r.json()),fetch("model.bin").then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),fetch("roads.bin").then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)])}catch(e){$("loading").textContent="הנתונים לא נטענו. נסו לרענן את העמוד.";return}
++const b64=t=>{const s=atob(t),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a.buffer};
++let D,MB,RB;try{[D,MB,RB]=await Promise.all([fetch("data.json").then(r=>r.json()),b64(window.RR_MODEL),window.RR_ROADS?b64(window.RR_ROADS):null])}catch(e){$("loading").textContent="הנתונים לא נטענו. נסו לרענן את העמוד.";return}
+ $("loading").hidden=true;
+ 
+ /* ---------- data ---------- */
+@@ -432,6 +432,9 @@
+   render();if(st.me)flyTo({x:st.me.x,y:st.me.y,k:Math.max(V.k,NAVK)})}
+ function endNav(){st.nav=st.min=false;log("נסיעה: הסתיימה");render()}
+ let drive=null,simLast=0;
++/* inside the presentation: the place the slide opened on. The sample drive returns there, without asking for the location */
++let rrHome=null,rrT=0;
++function rrShow(){const m=rrHome;clearTimeout(rrT);stop();unwatch();seen.clear();wasHot=false;$("alert").hidden=true;st.nav=st.min=false;st.mode="user";st.now=false;st.day=m.day;st.block=m.block;st.time=st.why=false;const s=S.find(q=>q.road===m.road&&q.km===m.km);render();if(s)show(s,"pick")}
+ /* the sample drive starts a few seconds before a hotspot of this hour, on road 4 if it has one, so the alert always shows.
+    lead: how many segments before the hotspot (8 first, about 10 seconds, time enough to leave the app and get the alert in the background) */
+ function demoStart(){needAll();for(const n of[8,5])for(const r of[4,...rank]){const a=roads.get(r);
+@@ -444,7 +447,7 @@
+ function startDrive(){let a=st.sel&&roads.get(st.sel.road),i=a?a.indexOf(st.sel):-1,k=i+6;
+   if(a)while(k<a.length&&k<=i+45&&!(lvl(a[k])===2&&lvl(a[k-1])<2))k++;
+   if(!a||k>=a.length||k>i+45)[a,i]=demoStart();if(a.length<4)return;
+-  if(!watch)locate();
++  if(!watch&&!rrHome)locate();
+   st.me=null;lastRoad=lastKm=null;wasHot=false;st.dir=1;st.time=st.why=false;st.alts=[];st.nav=st.min=true;touchT=-1e9;
+   const L0=geoLine.get(a[i].road),q0=L0?atKm(L0,a[i].km+1):[a[i].x,a[i].y];
+   drive={road:a,p:i,end:Math.min(a.length-1,i+45),x:q0[0],y:q0[1],a:0,first:true,hold:true};simLast=performance.now();
+@@ -465,7 +468,7 @@
+ /* end the sample drive, nothing else (leaving the mode, picking a road) */
+ function stop(){if(!drive)return;drive=null;st.nav=st.min=false;wasHot=false;st.how="pick";st.dir=0;dirty=true;if(st.mode==="user")render()}
+ /* the sample drive ended ("עצירה" or the end of the road): back to the real location */
+-function endSim(){if(!drive)return;stop();log("נסיעה לדוגמה: הסתיימה");if(st.mode!=="user")return;
++function endSim(){if(!drive)return;if(rrHome)return rrShow();stop();log("נסיעה לדוגמה: הסתיימה");if(st.mode!=="user")return;
+   if(!watch)return locate();st.sel=null;st.how="wait";held?held():render()}
+ /* frames stop when the page is hidden or the app is in the background: the sample drive then goes on by the clock,
+    in steps of at most half a second so no segment (and no alert) is skipped */
+@@ -486,7 +489,7 @@
+   /* the installed app in the background: a system notification, with vibration, and sound unless it is off */
+   if(bg){NAT.notify("מוקד תאונות",`האטו ושמרו מרחק · כביש ${s.road}, ק"מ ${s.km}–${s.km+2}`,!st.sound).then(()=>log("התראת מערכת נשלחה"),x=>log("התראת מערכת נכשלה: "+(x?.message||x)));return}
+   $("alertTxt").innerHTML=`האטו ושמרו מרחק · כביש ${s.road}, ק"מ ${N(s.km+"–"+(s.km+2))}`;
+-  e.hidden=true;void e.offsetWidth;e.hidden=false;clearTimeout(alertT);alertT=setTimeout(()=>e.hidden=true,6000);
++  e.hidden=true;void e.offsetWidth;e.hidden=false;clearTimeout(alertT);alertT=setTimeout(()=>e.hidden=true,6000);if(rrHome&&drive){clearTimeout(rrT);rrT=setTimeout(endSim,6500)}
+   chime();NAT?NAT.vibrate().catch(()=>{}):navigator.vibrate?.([300,120,300])}
+ /* sound needs an AudioContext started by a tap (iOS and Chrome both require it) */
+ const unlock=()=>{if(!PHONE)return;try{snd=snd||new(window.AudioContext||window.webkitAudioContext)();if(snd.state!=="running")snd.resume()}catch(e){}};
+@@ -587,7 +590,9 @@
+   $("card").classList.toggle("min",st.mode==="user"&&st.nav&&st.min);
+   if(!e){const y=$("body").scrollTop,f=document.activeElement&&document.activeElement.closest("#body")?[...$("body").querySelectorAll("button")].indexOf(document.activeElement):-1;
+     st.mode==="user"?renderUser():renderOrg();hits();if(mode===st.mode){$("body").scrollTop=y;if(f>=0)$("body").querySelectorAll("button")[f]?.focus({preventScroll:true})}arm()}
+-  mode=st.mode;place();dirty=true}
++  mode=st.mode;place();dirty=true;tell()}
++/* inside the presentation: report what is on screen, and take the segment and hour it asks for */
++function tell(){if(parent===window)return;const s=st.mode==="user"?st.sel:null;parent.postMessage({rr:"state",mode:st.mode,road:s?s.road:0,km:s?s.km:0,ratio:s?ratio(s):0,level:s?lvl(s):0,day:st.day,block:st.block,now:st.now},"*")}
+ function go(m){if(m==="user"&&!PHONE)return onPhone(true);onPhone(false);
+   stop();unwatch();st.nav=st.min=false;st.mode=m;st.open=-1;st.sel=null;wasHot=false;$("alert").hidden=true;if(m!=="user")lock?.release();
+   if(m==="entry"){fly=null}else{const t=nowT();st.now=true;st.day=t.day;st.block=t.block;st.shift=Math.floor(t.block/2)}render();if(m==="org")frameOrg();if(m==="user"){V=homeV();locate();wake()}
+@@ -600,7 +605,7 @@
+ /* back (the phone's button, or the browser's): close what is open, or ask before leaving a mode.
+    In the browser a history entry is kept while a mode is open, so "back" lands here instead of leaving the page. */
+ let popping=false;
+-function arm(){if(!NAT&&st.mode!=="entry"&&!history.state?.rr)history.pushState({rr:1},"")}
++function arm(){if(parent!==window)return;if(!NAT&&st.mode!=="entry"&&!history.state?.rr)history.pushState({rr:1},"")}
+ function ask(){$("askNote").hidden=st.mode!=="user";$("ask").hidden=false;$("askNo").focus()}
+ function closeAsk(){$("ask").hidden=true}
+ function back(){const o=["ask","set","lim"].find(i=>!$(i).hidden);if(o){$(o).hidden=true;return true}if(NAT&&!$("dbg").hidden){$("dbg").hidden=true;return true}
+@@ -639,7 +644,7 @@
+   else if(d.a==="min"||d.a==="open"){st.min=d.a==="min";render();$("body").querySelector(st.min?".peek":'[data-a="min"]')?.focus({preventScroll:true})}
+   else if(d.a==="now"){const t=nowT();fade();st.now=true;st.day=t.day;st.block=t.block;render()}
+   else if(d.a==="copy"){const t=listText(),ok=()=>{b.lastChild.textContent="הועתק"};navigator.clipboard?.writeText(t).then(ok,()=>{b.lastChild.textContent="ההעתקה נחסמה"})}
+-  else{st[d.a]=!st[d.a];if(d.a==="time"&&st.time){st.why=false;karB=st.block}if(d.a==="why"&&st.why)st.time=false;render()}});
++  else{st[d.a]=!st[d.a];if(d.a==="time"&&st.time){st.why=false;karB=st.block}if(d.a==="why"&&st.why)st.time=false;render();if(parent!==window&&st[d.a]&&(d.a==="why"||d.a==="time")){const b=$("body");b.scrollTo({top:b.scrollHeight,behavior:"smooth"})}}});
+ /* an upward swipe on the folded bar opens the card */
+ let swY=null;$("body").addEventListener("pointerdown",e=>{swY=e.target.closest(".peek")?e.clientY:null});
+ $("body").addEventListener("pointerup",e=>{if(swY!=null&&swY-e.clientY>24&&st.nav&&st.min){st.min=false;render()}swY=null});
+@@ -666,6 +671,13 @@
+ const boot=d=>{size();if(d&&d.mode==="user"&&!PHONE)d=null;if(d&&d.mode&&d.mode!=="entry"){Object.assign(st,d,{sel:null});if(d.mode==="user"){const s=S[d.sel];render();s?show(s,"pick"):noLoc()}else{render();frameOrg()}}else render();requestAnimationFrame(frame)};
+ hot?.snapshot?.(()=>({mode:st.mode,day:st.day,block:st.block,now:st.now,goal:st.goal,shift:st.shift,count:st.count,sel:st.sel?st.sel.i:-1}));
+ hot?.ready?hot.ready(boot):boot(hot?.data);
++if(parent!==window){
++  addEventListener("message",e=>{const m=e.data;if(e.source!==parent||!m||!m.rr)return;
++    if(m.rr==="show"){rrHome=m;rrShow()}else{rrHome=null;clearTimeout(rrT)}
++    if(m.rr==="entry")go("entry");
++    if(m.rr==="find"){go("entry");const t=nowT();st.now=true;st.day=t.day;st.block=t.block;st.mode="user";st.sel=null;st.how="none";st.note="איזה כביש לוקח אתכם הביתה?";V=homeV();render();$("q")?.focus()}});
++  addEventListener("keydown",e=>{const typing=e.target.closest&&e.target.closest("input");if(["PageDown","PageUp"].includes(e.key)||!typing&&["ArrowRight","ArrowLeft"].includes(e.key)){e.preventDefault();parent.postMessage({rr:"key",key:e.key},"*")}});
++  parent.postMessage({rr:"ready"},"*")}
+ setTimeout(prefill,400);
+ })();
+ </script>

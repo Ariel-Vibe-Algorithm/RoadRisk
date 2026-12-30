@@ -1,0 +1,91 @@
+{
+  "fonts": {
+    "hebrew": "DejaVu Sans",
+    "display": "Oswald",
+    "roles": "Barlow Condensed",
+    "labels": "Inter"
+  },
+  "sizes": {
+    "heading": 53,
+    "typing": 32,
+    "skip": 24,
+    "roleTitle": 149,
+    "first": 105,
+    "last": 132,
+    "badge": 52,
+    "bubble": 31,
+    "teamName": 43,
+    "teamRole": 31,
+    "task": 20.5,
+    "alert": 27,
+    "action": 23,
+    "end": 64
+  },
+  "widths": {
+    "heading": 405,
+    "bubbles": [
+      279,
+      364,
+      316,
+      383
+    ],
+    "end": 760
+  },
+  "opening": {
+    "heading": "היכרות עם הצוות",
+    "typing": "שלום, אני נועם ואני...",
+    "skip": "SKIP INTRO",
+    "school": "Ariel University"
+  },
+  "brand": {
+    "name": "RoadRisk IL",
+    "first": "ROAD",
+    "last": "RISK",
+    "suffix": "IL"
+  },
+  "team": [
+    {
+      "name": "AVIV NEEMAN",
+      "role": "CODE",
+      "bubble": "אצלי זה עובד.",
+      "tasks": [
+        "Model code",
+        "& notebook"
+      ]
+    },
+    {
+      "name": "OMER BARAK",
+      "role": "DESIGN",
+      "bubble": "שני פיקסלים שמאלה.",
+      "tasks": [
+        "Results page",
+        "& layout"
+      ]
+    },
+    {
+      "name": "TAL HADARY",
+      "role": "DATA",
+      "bubble": "יש לי טבלה לזה.",
+      "tasks": [
+        "Data checks",
+        "& 30 test cases"
+      ]
+    },
+    {
+      "name": "NOAM GIBOR",
+      "role": "PRODUCT",
+      "bubble": "מה כבר יכול להשתבש?",
+      "tasks": [
+        "Model choice",
+        "& live demo"
+      ]
+    }
+  ],
+  "map": {
+    "road": "6",
+    "time": "עכשיו",
+    "alert": "אתה נכנס לקטע כביש מסוכן",
+    "action": "תוריד את הרגל מהגז"
+  },
+  "end": "בואו נוריד את הרגל מהגז"
+}

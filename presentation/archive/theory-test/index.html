@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoadRisk IL: מבחן תיאוריה</title>
+<meta name="claude:search" content="A live, full-screen Hebrew presentation for the RoadRisk IL student project, staged as a driving theory test on full-screen paper. The audience votes on four multiple-choice questions, a pen circles their answer, a red pen grades it, and then the prediction model sits the same exam and gets one question wrong. The working RoadRisk app runs beside the third question and full screen as the practical test.">
+<style>
+@font-face{font-family:David;font-weight:400;src:url(fonts/david-400.woff2)}
+@font-face{font-family:David;font-weight:700;src:url(fonts/david-700.woff2)}
+@font-face{font-family:Levin;src:url(fonts/levin.woff2)}
+body{font-family:David,'David Libre',serif;color:#1b1c1e}
+#stage{background:#e9e6da}
+.page{position:absolute;inset:0;box-sizing:border-box;background:#fbfaf3 url(paper.jpg) center/cover;padding:76px 120px 0;overflow:hidden;box-shadow:50px 0 110px rgba(40,36,20,.4);transition:transform .8s cubic-bezier(.6,.02,.25,1)}
+.page.gone{transform:translateX(-102%);box-shadow:none;pointer-events:none;transition:transform .8s cubic-bezier(.6,.02,.25,1),box-shadow 0s .8s}
+.top{font-size:40px;color:#5c5a50;margin:0;height:56px}
+h1,h2,p{margin:0}
+.q{font-weight:700;font-size:116px;line-height:1.06;margin-top:26px;text-wrap:balance}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:40px 80px;margin-top:84px}
+.opt{all:unset;box-sizing:border-box;justify-self:start;cursor:pointer;position:relative;display:flex;align-items:center;gap:40px;font-size:100px;line-height:1.05;min-height:150px;padding:8px 20px}
+.opt i{font-style:normal;flex:none;width:100px;height:100px;border:5px solid #1b1c1e;border-radius:50%;display:grid;place-items:center;font-size:62px;font-weight:700}
+.opt:focus-visible{outline:4px dashed #1d3fae}
+.hand{font-family:Levin,cursive;color:#1d3fae}.red{color:#d01f1c}.blue{color:#1d3fae}
+.ink{z-index:1;position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.ink path{fill:none;stroke-linecap:round;stroke-linejoin:round;mix-blend-mode:multiply}
+.note{position:absolute;font-family:Levin,cursive;color:#d01f1c;font-size:80px;line-height:1;opacity:0;transition:opacity .35s;white-space:nowrap}.note.on{opacity:1}
+#pen{position:absolute;left:0;top:0;width:620px;height:620px;z-index:40;pointer-events:none;opacity:0;transition:opacity .25s;transform-origin:0 0;overflow:visible}#pen.on{opacity:1}
+#sticky{position:absolute;left:120px;top:60px;z-index:30;font-family:Levin,cursive;font-size:62px;line-height:1;color:#5c5a50;display:flex;gap:26px;direction:rtl;transition:opacity .3s}#sticky b{font-weight:400;color:#1d3fae;letter-spacing:.06em}
+#watch{position:absolute;left:0;bottom:0;height:14px;width:1920px;background:#d01f1c;z-index:30;transform-origin:100% 50%;transform:scaleX(0)}#watch.on{transition:transform 10s linear;transform:scaleX(1)}
+.stk{z-index:3;position:absolute;transition:opacity .5s;opacity:0}.stk.on{opacity:1}
+.stk table{border-collapse:collapse;font-size:60px;width:100%}.stk td{padding:13px 10px;border-bottom:2px solid #cfccc0;white-space:nowrap}.stk td:first-child{font-weight:700}.stk td:last-child{font-weight:700;color:#d01f1c;text-align:left}
+.grid{width:100%;border-collapse:collapse;font-size:100px;margin-top:48px}.grid td{border-top:3px solid #1b1c1e;padding:18px 0 26px;height:120px}.grid td:last-child{width:520px;text-align:center;font-family:Levin,cursive;color:#d01f1c;font-size:160px;line-height:.75}.grid span{opacity:0;transition:opacity .3s}.grid .on span{opacity:1}
+.stamp{position:absolute;border:9px solid #d01f1c;color:#d01f1c;font-weight:700;border-radius:16px;padding:12px 34px 16px;text-align:center;mix-blend-mode:multiply;opacity:0;transform:scale(2.4) rotate(-20deg);filter:url(#worn)}.stamp.on{opacity:.9;transform:scale(1) rotate(-9deg);transition:transform .2s cubic-bezier(.5,0,1,.6),opacity .1s}
+.who{position:absolute;bottom:0;width:380px;text-align:center}.who img{display:block;width:380px;height:422px}.who p{position:absolute;left:0;right:0;top:-104px;font-size:58px;font-weight:700;line-height:1}.who span{display:block;font-weight:400;font-size:38px;margin-top:6px}
+.line{border-bottom:4px dotted #8b897d;height:136px}
+#phone{border:12px solid #15181a;box-sizing:content-box;box-shadow:0 24px 50px rgba(20,24,22,.5);z-index:35!important}#phone.full{border-width:0;box-shadow:none}
+</style></head><body>
+<div id="stage">
+<svg width="0" height="0" style="position:absolute"><filter id="worn"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -5 3.55"/><feComposite in="SourceGraphic" operator="in"/></filter></svg>
+<div class="page" data-p="cover"><p class="top"></p>
+ <h1 style="font-size:330px;line-height:.95;margin-top:90px">מבחן<br>תיאוריה</h1><p style="font-size:84px;margin-top:56px">3 שאלות. עונים בהרמת יד.</p></div>
+<div id="qs"></div>
+<div class="page" data-p="model"><p class="top">עכשיו תורו של המודל. מבחן: 2024, שנה שהוא לא ראה.</p>
+ <table class="grid"><tr data-g><td>ניחוש</td><td><span>0.015</span></td></tr><tr data-g><td>הכלל הפשוט</td><td><span>0.092</span></td></tr><tr data-g><td><b>המודל שלנו</b></td><td><span>0.098</span></td></tr></table>
+ <p class="note" id="mnote" style="right:130px;top:800px;font-size:124px;transform:rotate(-2deg)">קצת יותר טוב מהכלל. המשיכו כך.</p>
+ <p style="position:absolute;bottom:44px;right:120px;font-size:38px;color:#5c5a50">הציון: PR-AUC, בין 0 ל־1. גבוה יותר, טוב יותר.</p>
+ <div class="stamp" id="pass" style="left:760px;top:300px;font-size:200px;line-height:1">עבר</div></div>
+<div class="page" data-p="q14"><p class="top">שאלה 14</p>
+ <h1 class="q">כביש 98, שישי בצהריים.<br>תהיה שם תאונה קשה ב־2024?</h1>
+ <div class="opts" style="margin-top:70px"><div class="opt" data-o="0"><i>א</i>כן</div><div class="opt" data-o="1"><i>ב</i>לא<span class="hand" id="p02" style="font-size:118px;white-space:nowrap;opacity:0;transition:opacity .4s">סיכוי 0.2%</span></div></div>
+ <p class="note" id="fact" style="right:140px;top:640px;font-size:270px">קרתה.</p><p class="note" id="why" style="right:150px;top:916px;font-size:96px">תשע שנים בלי אף תאונה. לא היה ממה ללמוד.</p></div>
+<div class="page" data-p="bonus"><p class="top">שאלת בונוס</p>
+ <h1 class="q">כמה מכוניות עברו שם?</h1><div class="line"></div><div class="line"></div><div class="line"></div>
+ <p class="note blue" id="nodata" style="right:130px;top:372px;font-size:190px;color:#1d3fae">אין לנו נתון.</p>
+ <p style="font-size:124px;font-weight:700;margin-top:104px;line-height:1.08">יותר תאונות ≠ כביש מסוכן יותר</p></div>
+<div class="page" data-p="road"><p class="top">עברתם תיאוריה</p>
+ <h1 style="font-size:300px;line-height:.92;margin-top:120px">עכשיו<br>טסט.</h1><p style="font-size:78px;margin-top:60px">איזה כביש לקח אתכם לכאן?</p>
+ <div class="stk" id="qrc" style="left:120px;top:150px;width:760px;height:760px"><svg id="qr" shape-rendering="crispEdges" viewBox="0 0 548 548" width="760" height="760"></svg></div></div>
+<div id="end" class="page" hidden><h1 style="font-size:150px;line-height:1.02">אפשר להחזיר את הרגל לגז.<br><span class="red">בזהירות.</span></h1></div>
+<div id="sticky">הכיתה <b id="score"></b></div>
+<div id="watch"></div>
+<svg id="pen" viewBox="0 0 620 620"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".3" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient></defs><g transform="rotate(-42) translate(-19,0)"><rect x="34" y="30" width="38" height="540" fill="#000" opacity=".16" rx="19" transform="rotate(7 30 0)"/><path d="M19 0 27 34H11z" fill="#c9ccd0"/><path d="M11 34h16l8 62H3z" fill="#2a2d31"/><rect class="body" x="1" y="96" width="36" height="430" rx="4"/><rect x="1" y="96" width="36" height="430" fill="url(#pg)"/><rect x="26" y="410" width="9" height="140" rx="4" fill="#dfe2e6"/><rect class="body" x="4" y="524" width="30" height="44" rx="10"/></g></svg>
+</div>
+<script src="../_shared/app/data.js"></script><script src="../_shared/shell.js"></script>
+<script>{
+const Q=[
+ {id:'q1',q:'כמה תאונות קשות וקטלניות היו בכבישים הבין־עירוניים ב־2024?',o:['כ־150','כ־450','כ־750','1,154'],a:3,note:'שלוש ביום.',notes:`**נועם**\nשאלה ראשונה. ידיים. מי חושב א׳? ב׳?\n**1 עד 4** במקלדת, או לחיצה על התשובה: העט מקיף את מה שהכיתה בחרה. **חץ** חושף.\n1,154. בממוצע שלוש ביום.\n\n**אם שואלים על מגמה:** ב־2015 היו 725. יכול להיות שחלק מהעלייה הוא שינוי ברישום, לא אימתנו.`},
+ {id:'q2',q:'לוקחים את 10% הקטעים הגרועים. כמה מהתאונות הקשות קורות בהם?',o:['10%','22%','44%','80%'],a:2,note:'כמעט חצי.',notes:`**נועם**\n**1 עד 4** ואז **חץ**.\n44 אחוז. התאונות לא מפוזרות סתם. ואם הן חוזרות למקומות מסוימים, אפשר להגיד מראש איפה.\n\n**לדיוק:** על 2015–2023, כמו בעמוד ההגשה.`},
+ {id:'q3',q:'יום חמישי, 16:20. איפה כדאי להוריד רגל מהגז?',o:[['כביש 90','ק״מ 142',90,142],['כביש 4','ק״מ 112',4,112],['כביש 40','ק״מ 156',40,156],['כביש 6','ק״מ 156',6,156]],a:1,notes:`**עומר**\nזאת השאלה שהאפליקציה עונה עליה.\nאחרי **חץ** האפליקציה עצמה מוצמדת לדף, **חיה**. לחיצה על תשובה אחרת מראה מה היא אומרת עליה.\nכביש 4, ק״מ 112: מוקד תאונות. פי 9.4 מקטע ממוצע באותה שעה.`}];
+const L=['א','ב','ג','ד'];
+$('#qs').innerHTML=Q.map((x,i)=>`<div class="page" data-p="${x.id}"><p class="top">שאלה ${i+1} מתוך 3</p><h1 class="q">${x.q}</h1><div class="opts">${x.o.map((t,j)=>`<button class="opt" data-live data-o="${j}"><i>${L[j]}</i><span>${Array.isArray(t)?`${t[0]}, <span style="font-size:64px">${t[1]}</span>`:t}</span></button>`).join('')}</div>${x.note?`<p class="note" style="right:150px;top:884px;font-size:150px;transform:rotate(-2deg)">${x.note}</p>`:''}</div>`).join('');
+const P=n=>$(`.page[data-p="${n}"]`),order=['cover','q1','q2','q3','model','q14','bonus','road'];
+order.forEach((n,i)=>P(n).style.zIndex=20-i);
+for(const n of ['q3']){const o=P(n).querySelector('.opts');Object.assign(o.style,{gridTemplateColumns:'1fr',gap:'4px',marginTop:'52px'});o.querySelectorAll('.opt').forEach(e=>{e.style.fontSize=n==='q4'?'76px':'88px';e.style.minHeight='138px'})}
+const flip=n=>{const k=order.indexOf(n);order.forEach((m,i)=>P(m).classList.toggle('gone',k<0||i<k))};
+
+/* ---------- עט שכותב באמת ---------- */
+const pen=$('#pen');let penJob=0;const wob=(n,s)=>Array.from({length:n},(_,i)=>Math.sin(i*2.1+s)*.5+Math.sin(i*4.7+s*3)*.5);
+const shape={circle(w,h){const n=26,j=wob(n,w),p=[];for(let i=0;i<n;i++){const a=-2.2+i/(n-1)*7.1,k=1+j[i]*.022+i*.0035;p.push([w/2+Math.cos(a)*(w/2+26)*k,h/2+Math.sin(a)*(h/2+16)*k])}return smooth(p)},
+ check(w,h){return smooth([[0,h*.55],[w*.16,h*.78],[w*.34,h],[w*.5,h*.6],[w*.78,h*.16],[w*1.08,-h*.12]])},
+ cross(w,h){return smooth([[0,0],[w*.5,h*.52],[w,h]])+' '+smooth([[w,h*.02],[w*.46,h*.5],[-w*.04,h*.96]])},
+ under(w){return smooth([[w,4],[w*.6,0],[w*.3,6],[0,2],[w*.3,16],[w*.9,15]])}};
+function smooth(p){let d=`M${p[0]}`;for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;d+=`C${b[0]+(c[0]-a[0])/6},${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6},${c[1]-(e[1]-b[1])/6} ${c[0]},${c[1]}`}return d}
+/* משרטט על הדף, ביחס לאלמנט. at: [x,y,w,h] יחסית לאלמנט, ברירת מחדל כולו */
+function draw(page,el,kind,color,o={}){return new Promise(done=>{const pr=page.getBoundingClientRect(),er=el.getBoundingClientRect(),k=Deck.scale,b=o.at||[0,0,er.width/k,er.height/k],x=(er.left-pr.left)/k+b[0],y=(er.top-pr.top)/k+b[1];
+ let s=page.querySelector('svg.ink');if(!s){page.insertAdjacentHTML('beforeend','<svg class="ink"></svg>');s=page.querySelector('svg.ink')}
+ const q=document.createElementNS('http://www.w3.org/2000/svg','path');q.setAttribute('d',shape[kind](b[2],b[3]));q.setAttribute('transform',`translate(${x},${y})`);q.setAttribute('stroke',color);q.setAttribute('stroke-width',o.w||9);s.append(q);
+ const n=q.getTotalLength(),T=o.quick?1:o.T||Math.min(900,260+n*.42),job=++penJob,t0=performance.now();q.style.strokeDasharray=n;q.style.strokeDashoffset=n;pen.querySelectorAll('.body').forEach(e=>e.setAttribute('fill',color));
+ const px=page.offsetLeft,py=page.offsetTop,f=t=>{if(!q.isConnected)return done();const u=Math.min(1,(t-t0)/T),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,pt=q.getPointAtLength(n*e);q.style.strokeDashoffset=n*(1-e);if(job===penJob){pen.classList.add('on');pen.style.transform=`translate(${px+x+pt.x}px,${py+y+pt.y}px)`}if(u<1)requestAnimationFrame(f);else{if(job===penJob)setTimeout(()=>job===penJob&&pen.classList.remove('on'),260);done()}};
+ requestAnimationFrame(f)})}
+const wipe=p=>{p.querySelector('svg.ink')?.remove();p.querySelectorAll('.on').forEach(e=>e.classList.remove('on'))};
+const BLUE='#1d3fae',RED='#d01f1c';
+
+/* ---------- שעון ---------- */
+const watch=on=>{const w=$('#watch');w.classList.remove('on');if(on){void w.offsetWidth;w.classList.add('on')}};
+
+/* ---------- שאלות ---------- */
+const score=[];const tally=()=>{$('#score').textContent=score.map(v=>v==null?'':v?'✓':'✗').join(' ')||'…';$('#score').style.fontFamily='Levin,Arial'};
+const quiz=(x,i)=>{let pick=-1,phase=0;const p=()=>P(x.id),opt=j=>p().querySelector(`.opt[data-o="${j}"]`);
+ const choose=j=>{if(phase===2){if(x.id==='q3'){const c=x.o[j];Deck.app.show(c[2],c[3],0,5)}return}p().querySelector('svg.ink')?.remove();pick=j;phase=1;watch(false);draw(p(),opt(j),'circle',BLUE)};
+ const reveal=async()=>{phase=2;watch(false);const ok=pick===x.a;score[i]=pick<0?null:ok;tally();if(pick>=0)$('#sticky').style.opacity=1;const c=opt(x.a);
+  if(pick>=0&&!ok)await draw(p(),opt(pick).querySelector('i'),'cross',RED,{at:[-6,-6,86,86],w:12,T:420});
+  if(Deck.steps[Deck.i].id!==x.id)return;if(!ok)await draw(p(),c,'circle',RED,{w:10});else await draw(p(),c.querySelector('i'),'check',RED,{at:[-10,-20,120,110],w:13,T:420});
+  if(Deck.steps[Deck.i].id!==x.id)return;p().querySelector('.note')?.classList.add('on');};
+ p().addEventListener('click',e=>{const b=e.target.closest('.opt');if(b){b.blur();choose(+b.dataset.o)}});
+ return{id:x.id,notes:x.notes,enter(q){flip(x.id);wipe(p());pick=-1;phase=0;$('#sticky').style.opacity=score.some(v=>v!=null)?1:0;setTimeout(()=>Deck.steps[Deck.i].id===x.id&&phase===0&&watch(true),q.quick?0:900)},
+  next(){if(phase<2){reveal();if(x.id==='q3'){Deck.app.show(4,112,0,5);setTimeout(()=>Deck.steps[Deck.i].id==='q3'&&($('#phone').classList.remove('full'),Deck.app.place(150,62,440,932,390,54),$('#sticky').style.opacity=0),700)}return true}},
+  key(k){if(/^[1-4]$/.test(k)){choose(+k-1);return true}},leave(){watch(false);pen.classList.remove('on');if(x.id==='q3')Deck.app.hide()}}};
+const later=(id,ms,f)=>setTimeout(()=>Deck.steps[Deck.i].id===id&&f(),ms);
+/* QR */
+const qr=["111111100011010011111001101111111", "100000100000011101000100101000001", "101110101101110011101110001011101", "101110101010101010010011101011101", "101110101111000100100011001011101", "100000101101111111001110101000001", "111111101010101010101010101111111", "000000001011001100011111100000000", "101111100100011101010010101111100", "111000000101000000111111001101111", "011101111110000110101000011010110", "000110000000001110000110011011100", "011110111101000000100010010111001", "000011011100111111010100010101111", "000110101110111001000010111011110", "001101000001001010000100011011100", "000000100011100001000010110110001", "101111010000000011011001001101101", "110101101000101101001000000110110", "111000011001100101101110101111100", "011111111000010010011001110111010", "100111000101111100111001001000101", "100000111011011111100100000000010", "101111001001111100100110110110100", "101111101001111101000010111110010", "000000001001000010110000100010111", "111111100110101100101011101010110", "100000101001010110001111100011110", "101110101101000100101010111111001", "101110101111000111011100010011011", "101110101000011000101000111100000", "100000100000011010000100011011100", "111111101001101011000011111100010"];$('#qr').innerHTML=qr.map((r,y)=>[...r].map((v,x)=>v==='1'?`<rect x="${x*548/33}" y="${y*548/33}" width="16.9" height="16.9" fill="#15181a"/>`:'').join('')).join('');
+/* הצוות */
+const team=[['aviv','אביב נאמן','קוד'],['omer','עומר ברק','עיצוב'],['tal','טל הדרי','דאטה'],['noam','נועם גיבור','מוצר']];
+$('#end').insertAdjacentHTML('beforeend',team.map(([k,n,r],i)=>`<div class="who" style="right:${120+i*433}px"><p>${n}<span>${r}</span></p><img src="${k}.webp" alt="${n}"></div>`).join(''));
+
+Deck.steps=[Deck.opening,
+{id:'cover',notes:`**נועם**\nלפני שמתחילים, מבחן קצר. שלוש שאלות, עונים בהרמת יד. אנחנו רושמים ציון.`,enter(q){flip('cover');wipe(P('cover'));$('#sticky').style.opacity=0;score.length=0;tally()}},
+...Q.map(quiz),
+{id:'model',notes:`**אביב**\nעכשיו תורו של המודל. נתנו לו מבחן על 2024, שנה שהוא לא ראה.\nניחוש: 0.015. כלל פשוט, שמסתכל רק על העבר של הקטע: 0.092. המודל: 0.098.\nעבר. קצת יותר טוב מהכלל, ואנחנו אומרים את זה. אבל הפער עקבי: באלף הגרלות, ב־95% מהן הוא הוביל ב־0.002 עד 0.010.\n\n**לא להגיד:** ש־34.5% מהתאונות ב־5% מהמשבצות זה יתרון של המודל. הכלל מקבל אותו מספר.`,
+ enter(q){const p=P('model');flip('model');wipe(p);const g=[...p.querySelectorAll('[data-g]')],s=q.quick?0:1;g.forEach((r,i)=>later('model',(1300+i*520)*s,()=>r.classList.add('on')));later('model',3000*s,()=>draw(p,g[2].lastElementChild,'circle',RED,{at:[60,6,400,150],w:12}));later('model',3700*s,()=>$('#pass').classList.add('on'));later('model',4300*s,()=>$('#mnote').classList.add('on'))}},
+{id:'q14',notes:`**טל**\nושאלה אחת הוא נכשל בה. שאלה 14, זה באמת מספר השורה בעמוד ההגשה שלנו.\nכביש 98, רמת הגולן, שישי בצהריים. המודל אמר: לא. סיכוי 0.2 אחוז.\n**לחיצה.** קרתה.\nבתשע שנים לא הייתה שם אף תאונה קשה, אז לא היה לו ממה ללמוד. זה לא באג. זה הגבול של השיטה.`,
+ enter(q){const p=P('q14');this.ph=0;flip('q14');wipe(p);$('#p02').style.opacity=0;later('q14',q.quick?0:900,()=>{draw(p,p.querySelector('[data-o="1"]'),'circle',BLUE);$('#p02').style.opacity=1})},
+ next(){if(this.ph)return false;this.ph=1;const p=P('q14');draw(p,p.querySelector('[data-o="1"] i'),'cross',RED,{at:[-16,-16,134,134],w:18,T:420}).then(()=>{later('q14',250,()=>$('#fact').classList.add('on'));later('q14',1500,()=>$('#why').classList.add('on'))});return true}},
+{id:'bonus',notes:`**טל**\nשאלת בונוס, שאף אחד פה לא יכול לענות עליה, גם לא אנחנו. כמה מכוניות עברו שם?\n**לחיצה.** אין לנו נתון.\nאז אנחנו לא אומרים ״הסיכון שלכם פי תשע״, ולא ״הדרך הזאת בטוחה״. אנחנו אומרים: פה קורות יותר תאונות קשות, אז פה שווה להוריד רגל.`,
+ enter(){this.ph=0;flip('bonus');wipe(P('bonus'))},next(){if(this.ph)return false;this.ph=1;$('#nodata').classList.add('on');later('bonus',500,()=>draw(P('bonus'),$('#nodata'),'under',BLUE,{at:[0,206,690,24],w:11}));return true}},
+{id:'road',notes:`**נועם**\nעברתם תיאוריה. עכשיו טסט. מוציאים טלפונים וסורקים.\nאיזה כביש לקח אתכם לכאן? **לחיצה** ונבדוק אותו על המסך.`,enter(q){flip('road');wipe(P('road'));$('#sticky').style.opacity=0;later('road',q.quick?0:800,()=>$('#qrc').classList.add('on'))}},
+{id:'demo',notes:`**נועם**\nהאפליקציה החיה. ״אני בדרך״, ולכתוב את מספר הכביש.\nאם אין שם מוקד, להגיד ״לא צפויות יותר תאונות מהרגיל״. לא להגיד ״בטוח״.\n**להמשיך:** PageDown או חץ.`,enter(){Deck.app.entry();$('#phone').classList.add('full');Deck.app.place(0,0,1920,1080,1320,0)},leave(){Deck.app.hide()}},
+{id:'end',notes:`**נועם**\nכולם עברו. אפשר להחזיר את הרגל לגז. בזהירות. תודה, נשמח לשאלות.\n\n**Waze?** יש שם התראות מנובמבר 2023. אצלנו החישוב והטעויות גלויים, והמספר משתנה לפי שעה וסוג יום. לא בדקנו איך זה מחושב אצלם.\n**למה לא Gradient boosting (0.099)?** בחרנו לפי 2023, לפני שפתחנו את המבחן.\n**אזעקות שווא?** סימנו 3,744 משבצות, וב־352 מהן קרתה תאונה קשה.\n**מזג אוויר?** בדקנו על 2022 ו־2023, לא שיפר.`,
+ enter(q){flip('');const e=$('#end');e.hidden=false;wipe(e);$('#sticky').style.opacity=0;[...e.querySelectorAll('.who p')].forEach((w,i)=>later('end',(q.quick?300:1200)+i*620,()=>draw(e,w,'check',RED,{at:[-20,-14,96,86],w:13,T:380})))},leave(){$('#end').hidden=true}}];
+document.fonts.ready.then(Deck.start);
+}</script>
+</body></html>

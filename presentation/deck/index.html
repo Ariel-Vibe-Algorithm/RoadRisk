@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoadRisk IL: הדרך הביתה</title>
+<meta name="claude:search" content="A live, full-screen Hebrew presentation for the RoadRisk IL student project. Someone waits in a dark room for a driver to come home; the talk goes out to a 3D night road where every light is a severe crash, and the lights turn into a map of Israel made of 3,120 dots, with an interactive clock of when and where severe crashes concentrate. The working RoadRisk app runs inside it, and at the end the door opens.">
+<style>
+@font-face{font-family:Heebo;font-weight:500;src:url(fonts/heebo-500.woff2)}
+@font-face{font-family:Heebo;font-weight:800;src:url(fonts/heebo-800.woff2)}
+body{font-family:Heebo,Arial,sans-serif;color:#fff}
+#stage{background:#04060b}
+#gl{position:absolute;inset:0;width:1920px;height:1080px}
+#shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to left,rgba(4,6,11,.86),rgba(4,6,11,.5) 34%,rgba(4,6,11,0) 62%);opacity:0;transition:opacity .8s}
+.t{position:absolute;right:110px;top:0;width:1000px;height:1080px;display:flex;flex-direction:column;justify-content:center;opacity:0;transform:translateY(26px);pointer-events:none;transition:opacity .3s,transform .3s}
+.t.on{opacity:1;transform:none;transition:opacity .9s var(--w,1.1s),transform 1s var(--w,1.1s) cubic-bezier(.2,.8,.3,1)}
+.t.c{right:0;width:1920px;align-items:center;text-align:center;justify-content:flex-start;padding-top:118px;box-sizing:border-box}
+h1,p{margin:0}
+.big{font-weight:800;font-size:330px;line-height:.92;letter-spacing:-.035em;white-space:nowrap}
+.st{font-weight:800;font-size:148px;line-height:1.04;letter-spacing:-.02em}
+.h{font-weight:800;font-size:72px;line-height:1.12;margin-top:30px}
+.p{font-weight:500;font-size:42px;line-height:1.35;color:#c9d1da;margin-top:16px}
+.red{color:#ff4a30}
+#one{opacity:0;transition:opacity .5s}#one.on{opacity:1;transition:opacity 1.2s 1.1s}
+#qr{position:absolute;left:150px;top:150px;width:780px;height:780px;background:#fff;border-radius:18px;opacity:0;transition:opacity .4s;padding:48px;box-sizing:border-box}#qr.on{opacity:1;transition:opacity .8s 1.1s}
+#names{position:absolute;left:0;right:0;bottom:64px;display:flex;justify-content:center;gap:120px;font-size:54px;font-weight:800;text-align:center;text-shadow:0 2px 14px rgba(40,14,6,.8);opacity:0;transition:opacity .3s}#names.on{opacity:1;transition:opacity 1.2s 4s}#names span{display:block;font-weight:500;font-size:36px}
+.sunny{text-shadow:0 3px 30px rgba(60,20,10,.55)}
+#phone{border:12px solid #050709;box-sizing:content-box;box-shadow:0 30px 90px rgba(0,0,0,.7)}#phone.full{border-width:0;box-shadow:none}
+#home{position:absolute;inset:0;background:#000;opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s}#home.on{opacity:1;visibility:visible;transition:opacity 1.1s .35s,visibility 0s}
+#home video,#home img{position:absolute;inset:0;width:1920px;height:1080px;object-fit:cover}#home video{opacity:0}#home video.top{opacity:1}
+#glow{mix-blend-mode:screen;opacity:0;transition:opacity 1.6s}#glow.on{opacity:1;transition:opacity .12s}
+#black{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+#grain{position:absolute;inset:-128px;opacity:.10;mix-blend-mode:overlay;animation:gr .7s steps(1) infinite;pointer-events:none}
+@keyframes gr{0%{transform:translate(0,0)}14%{transform:translate(-61px,37px)}28%{transform:translate(43px,-88px)}42%{transform:translate(-97px,-21px)}57%{transform:translate(76px,64px)}71%{transform:translate(-18px,101px)}85%{transform:translate(102px,-52px)}}
+.msg{position:absolute;right:120px;width:640px;font-weight:500;font-size:112px;line-height:1.1;letter-spacing:-.01em;color:#f3f5f9;text-shadow:0 2px 22px rgba(8,12,26,.85),0 0 5px rgba(8,12,26,.55);opacity:0;transition:opacity .9s}.msg.on{opacity:1;transition:opacity 1.1s .15s}.msg.old{opacity:.42}
+.msg small{display:flex;align-items:center;gap:16px;font-size:42px;letter-spacing:.01em;color:#b4c0d4;margin-bottom:4px;direction:rtl}.msg svg{width:36px;height:29px;fill:none;stroke:#8d99ae;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.lit{position:absolute;right:110px;color:#2a1a0c;font-weight:800;letter-spacing:-.03em;opacity:0;transition:opacity .5s;white-space:nowrap}.lit.on{opacity:1;transition:opacity 1.4s .1s}
+#qrh{position:absolute;right:140px;top:72px;width:540px;height:540px;background:#fff;border-radius:10px;padding:34px;box-sizing:border-box;opacity:0;transition:opacity .4s;box-shadow:-14px 20px 50px rgba(60,34,10,.35)}#qrh.on{opacity:1;transition:opacity .9s .3s}
+#mute{position:absolute;left:40px;top:34px;font-size:30px;color:#a9b6cc;opacity:0;transition:opacity .4s}
+@media(prefers-reduced-motion:reduce){#grain{animation:none}}
+#dots{position:absolute;inset:0;width:1920px;height:1080px;opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}#dots.on{opacity:1;visibility:visible;transition:opacity .7s,visibility 0s}
+.d{width:720px}.d .big{font-size:270px}.d .h{font-size:66px}
+#clock,#share{font-variant-numeric:tabular-nums}#share{font-size:37px;white-space:nowrap}
+#hours{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin-top:34px;direction:ltr;width:640px}
+#hours button,#days button{all:unset;cursor:pointer;box-sizing:border-box}#hours button{display:grid;grid-template-rows:150px 40px;align-items:end;text-align:center;font-size:26px;font-weight:500;color:#8d99ae}
+#hours b{display:block;width:100%;background:#3a4558;border-radius:4px 4px 0 0;transition:background .25s,height .5s}#hours [aria-pressed=true]{color:#fff}#hours [aria-pressed=true] b{background:#ff4a30}
+#days{display:flex;gap:12px;margin-top:26px;width:640px}#days button{flex:1;text-align:center;font-size:32px;font-weight:500;line-height:64px;border-radius:32px;background:#161d2a;color:#b4c0d4;transition:background .25s}#days [aria-pressed=true]{background:#f3f5f9;color:#0a0f18}
+#hours button:focus-visible,#days button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.t.on [data-live]{pointer-events:auto}
+.barlab{position:absolute;font-size:50px;font-weight:800;white-space:nowrap}.barnum{position:absolute;font-size:84px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr}
+#typed{position:absolute;opacity:0;right:0;top:0;width:830px;padding-right:110px;box-sizing:border-box;height:1080px;display:flex;flex-direction:column;justify-content:center;background:#04060b;pointer-events:none;transition:opacity .2s}#typed.on{opacity:1}
+#tip{position:absolute;background:#f3f5f9;color:#0a0f18;font-weight:500;font-size:28px;padding:10px 16px;border-radius:8px;pointer-events:none;opacity:0;transition:opacity .15s;white-space:nowrap}#tip.on{opacity:1}
+</style></head><body>
+<div id="stage">
+<canvas id="gl"></canvas><div id="shade"></div><canvas id="dots"></canvas>
+<div class="t c" data-s="start"><h1 class="st">כל אור הוא תאונה אחת.</h1><p class="p">קשה או קטלנית, בכביש בין־עירוני, ב־2024</p></div>
+<div class="t c" data-s="toll"><h1 class="big">1,154</h1><p class="h" style="margin-top:14px">בשנה אחת. שלוש ביום.</p></div>
+<div class="t d" data-s="map"><h1 class="big">3,120</h1><p class="h">קטעי כביש</p><p class="p">2 ק״מ כל אחד. כל נקודה היא אחד מהם.</p></div>
+<div class="t d" data-s="top"><h1 class="big red">44%</h1><p class="h">מהתאונות הקשות<br>ב־10% מהקטעים</p><p class="p">2015–2023, מקור: ANYWAY</p></div>
+<div class="t d" data-s="hours"><h1 class="big" id="clock">21:00</h1><p class="h" style="margin-top:14px">אותו כביש, שעה אחרת</p><p class="p"><span class="red">●</span> פי 3 ומעלה מהממוצע באותה שעה</p><p class="p" id="share" style="margin-top:4px"></p><div id="hours" data-live></div><div id="days" data-live></div></div>
+<div class="t" data-s="driver"><h1 class="big" id="live">פי 9.4</h1><p class="h" id="liveT">מקטע ממוצע</p><p class="p" id="liveW">כביש 4, ק״מ 112–114</p></div>
+<div class="t" data-s="test" style="right:0;width:1920px"><h1 class="h" style="position:absolute;top:92px;right:110px;margin:0">המבחן: 2024, שנה שהמודל לא ראה</h1><div id="bars"></div></div>
+<div class="t" data-s="miss"><p class="h" style="margin:0 0 10px;font-size:52px">כביש 98, שישי בצהריים</p><h1 class="big">0.2%</h1><p class="h">סיכוי לתאונה קשה, לפי המודל</p><p class="h red" id="one" style="font-size:112px">היא קרתה.</p></div>
+<div class="t c" data-s="limit"><h1 class="st">יותר תאונות<br>≠ כביש מסוכן יותר</h1><p class="p" style="font-size:48px">אנחנו לא יודעים כמה מכוניות עברו שם.</p></div>
+<div class="t c sunny" data-s="end" style="padding-top:104px"><h1 class="st" style="font-size:128px">אפשר להחזיר את הרגל לגז.<br>בזהירות.</h1></div><div id="names"><p>נועם גיבור<span>מוצר</span></p><p>טל הדרי<span>דאטה</span></p><p>אביב נאמן<span>קוד</span></p><p>עומר ברק<span>עיצוב</span></p></div>
+<div id="typed"><h1 class="big" id="tyN"></h1><p class="h" id="tyA"></p><p class="p" id="tyB"></p></div><div id="tip"></div>
+<div id="home"><video id="vA" src="img/pass-a.mp4" preload="auto" playsinline class="top"></video><video id="vB" src="img/pass-b.mp4" preload="auto" playsinline></video><video id="vC" src="img/arrive.mp4" preload="auto" playsinline></video>
+<img id="glow" src="img/phone.jpg" alt=""><div id="grain"></div>
+<p class="msg" id="m0" style="top:190px;font-size:80px;line-height:1.18;white-space:nowrap"><small>21:40</small>יצאתי.<br>חצי שעה אני בבית.</p>
+<p class="msg" id="m1" style="top:120px"><small>22:50 <svg viewBox="0 0 30 24"><path d="M4 13l7 7L26 4"/></svg></small>הגעת?</p><p class="msg" id="m2" style="top:330px"><small>23:05 <svg viewBox="0 0 30 24"><path d="M4 13l7 7L26 4"/></svg></small>הגעת?</p><p class="msg" id="m3" style="top:540px"><small>23:20 <svg viewBox="0 0 30 24"><path d="M4 13l7 7L26 4"/></svg></small>הגעת?</p>
+<p class="lit" id="l1" style="top:210px;font-size:200px;line-height:1">הגעתי.</p><p class="lit" id="l2" style="top:110px;font-size:200px;line-height:1">לא קרה<br>כלום.</p><p class="lit" id="l3" style="top:590px;font-size:56px;font-weight:500;letter-spacing:0">זה כל מה שאנחנו רוצים.</p>
+<svg id="qrh" viewBox="0 0 33 33" shape-rendering="crispEdges"></svg><p class="lit" id="l4" style="right:140px;top:650px;width:560px;font-size:62px;line-height:1.12;white-space:normal;letter-spacing:-.01em">איזה כביש לוקח<br>אתכם הביתה?</p>
+<div id="black"></div></div><div id="mute"></div>
+</div>
+<script src="data.js"></script><script src="three.min.js"></script><script src="shell.js"></script>
+<script>{
+let Dots=null;const T=THREE,cv=$('#gl'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,sm=t=>{t=clamp(t);return t*t*t*(t*(t*6-15)+10)};
+const glows=[];let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const re=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});re.outputColorSpace=T.SRGBColorSpace;re.toneMapping=T.ACESFilmicToneMapping;re.toneMappingExposure=1.15;
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(43,16/9,.1,1600);sc.fog=new T.FogExp2(0x05080f,.0052);
+Deck.onfit=k=>{Dots?.fit(k);const q=Math.min(devicePixelRatio||1,1.6)*k;re.setPixelRatio(1);re.setSize(Math.max(320,Math.min(2300,1920*q))|0,Math.max(180,Math.min(1294,1080*q))|0,false)};
+
+/* ---------- מסלול: x ו-y כפונקציה של המרחק. ישר בכל תחנה, מתפתל ביניהן ---------- */
+const D=[0,165,260,350,450,560,670,790,900],PX=[0,9,-1,8,0,9,0,14,6],PY=[0,1.5,3,2,3.5,2,4,3,7],END=1500;
+const at=(A,s)=>{if(s<=0)return A[0];for(let i=1;i<D.length;i++)if(s<D[i])return lerp(A[i-1],A[i],sm((s-D[i-1])/(D[i]-D[i-1])));return A[A.length-1]};
+const rx=s=>at(PX,s),ry=s=>at(PY,s),head=s=>Math.atan2(rx(s+1)-rx(s-1),2);
+const P=(s,l,u=0)=>{const h=head(s);return[rx(s)+l*Math.cos(h),ry(s)+u,-s+l*Math.sin(h)]};
+/* ---------- מרקמים ---------- */
+const tex=(w,h,f,o={})=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;if(o.rep){t.wrapS=t.wrapT=T.RepeatWrapping}return t};
+const road=tex(1024,1024,(c,w,h)=>{const im=c.createImageData(w,h);for(let i=0;i<w*h;i++){const n=46+rnd()*34+(rnd()>.985?46:0);im.data.set([n,n*1.01,n*1.05,255],i*4)}c.putImageData(im,0,0);const X=l=>(l+4.6)/11*w;
+ for(const l of [-1.82,1.82]){for(const q of [-.8,.8]){const g=c.createLinearGradient(X(l+q-.5),0,X(l+q+.5),0);g.addColorStop(0,'rgba(20,20,22,0)');g.addColorStop(.5,'rgba(20,20,22,.42)');g.addColorStop(1,'rgba(20,20,22,0)');c.fillStyle=g;c.fillRect(X(l+q-.5),0,X(1)-X(0),h)}}
+ const paint=(l,col,y0,y1)=>{c.fillStyle=col;c.fillRect(X(l-.075),y0,X(.15)-X(0),y1-y0);c.fillStyle='rgba(50,50,54,.5)';for(let i=0;i<90;i++)c.fillRect(X(l-.075)+rnd()*14,y0+rnd()*(y1-y0),2+rnd()*3,1+rnd()*3)};
+ paint(0,'#e9ecec',0,h*.36);paint(-3.72,'#e4e7e7',0,h);paint(3.72,'#f2b81c',0,h)},{rep:1});
+const dirt=tex(256,256,(c,w,h)=>{const im=c.createImageData(w,h);for(let i=0;i<w*h;i++){const n=70+rnd()*70;im.data.set([n,n*.94,n*.78,255],i*4)}c.putImageData(im,0,0)},{rep:1});
+/* ---------- כביש, קרקע, מעקה ---------- */
+function ribbon(L,step,U,mat,u=()=>0,uv=[1,1],flat){const p=[],t=[],ix=[],n=Math.ceil((END+90)/step);for(let i=0;i<=n;i++){const s=-60+i*step;L.forEach((l,j)=>{p.push(...(flat?[rx(s)+l,ry(s)+u(s,l),-s]:P(s,l,u(s,l))));t.push(j/(L.length-1)*uv[0],s*uv[1]);if(i&&j){const a=(i-1)*L.length+j-1,b=a+1,c=i*L.length+j-1,d=c+1;ix.push(a,b,c,b,d,c)}})}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(t,2));g.setIndex(ix);g.computeVertexNormals();const m=new T.Mesh(g,mat);sc.add(m);return m}
+ribbon([-4.6,6.4],2,0,new T.MeshStandardMaterial({map:road,roughness:.86,metalness:0}),()=>.02,[1,1/12]);
+const hill=(s,l)=>{const a=Math.max(0,Math.abs(l-.9)-7.5);return -.12-Math.min(a,3)*.12+a*a*.0011*(1+.8*Math.sin(s*.013+l*.02))+a*.05*(Math.sin(s*.031+l*.05)+Math.sin(s*.017-l*.11))};
+ribbon([-190,-150,-115,-86,-64,-47,-34,-24,-16,-11,-7.5,-4.6],5,0,new T.MeshStandardMaterial({map:dirt,color:0x6d6552,roughness:1}),hill,[40,.12],1);
+ribbon([6.4,9,12.5,18,26,36,49,66,88,117,152,192],5,0,new T.MeshStandardMaterial({map:dirt,color:0x6d6552,roughness:1}),hill,[40,.12],1);
+const metal=new T.MeshStandardMaterial({color:0x9aa3aa,roughness:.45,metalness:.55}),pole=new T.MeshStandardMaterial({color:0x565e65,roughness:.7,metalness:.2}),dark=new T.MeshStandardMaterial({color:0x4a5157,roughness:.6,metalness:.4});
+{const L=[-5.35,-5.3,-5.35],g=[];for(let i=0;i<3;i++);const p=[],ix=[],n=Math.ceil((END+60)/2),prof=[[0,.48],[.07,.56],[0,.64],[.07,.72],[0,.8]];for(let i=0;i<=n;i++){const s=-60+i*2;prof.forEach(([o,u],j)=>{p.push(...P(s,-5.4+o,u));if(i&&j){const a=(i-1)*5+j-1;ix.push(a,a+5,a+1,a+1,a+5,a+6)}})}
+ const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(p,3));q.setIndex(ix);q.computeVertexNormals();metal.side=T.DoubleSide;sc.add(new T.Mesh(q,metal))}
+const inst=(geo,mat,list)=>{const m=new T.InstancedMesh(geo,mat,list.length),o=new T.Object3D();list.forEach((q,i)=>{o.position.set(q[0],q[1],q[2]);o.rotation.set(0,q[3]||0,0);const k=q[4]||1;o.scale.set(k,q[5]||k,k);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.frustumCulled=false;sc.add(m);return m};
+{const posts=[],del=[],ref=[];for(let s=-50;s<END;s+=4)posts.push([...P(s,-5.46,.34),0]);for(let s=-40;s<END;s+=24)for(const l of [7.1]){del.push([...P(s,l,.45),0]);ref.push(...P(s-.06,l,.78))}
+ inst(new T.BoxGeometry(.1,.8,.12),dark,posts);inst(new T.BoxGeometry(.13,1.05,.05),new T.MeshStandardMaterial({color:0xdadada,roughness:.8}),del);
+ glow(ref,[1,.75,.35],.55,1)}
+{const pine=[],cyp=[],trunk=[];const lump=(g,n)=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+n*(Math.sin(x*5.1+y*3.7)+Math.sin(z*6.3-y*4.1)+Math.sin(x*2.2+z*3.1))/3;p.setXYZ(i,x*k,y*k,z*k)}g.computeVertexNormals();return g};for(let i=0;i<520;i++){const s=rnd()*(END+40)-30,side=rnd()<.5?-1:1,a=13+Math.pow(rnd(),1.6)*120,l=side>0?a:-a+2,k=.8+rnd()*1.3,q=P(s,l,hill(s,l));if(Math.abs(l)<26||s<D[1]+20&&Math.abs(l)<70||s>330&&s<530&&Math.abs(l)<60)continue;(rnd()<.22?cyp:pine).push([q[0],q[1],q[2],rnd()*6,k*.8,k*(.72+rnd()*.3)]);trunk.push([q[0],q[1]+.7*k,q[2],0,k])}
+ inst(lump(new T.SphereGeometry(1,16,12),.34).scale(2.5,1.7,2.5).translate(0,3.6,0),new T.MeshStandardMaterial({color:0x1d2619,roughness:1}),pine);inst(lump(new T.SphereGeometry(1,12,14),.12).scale(.75,3.7,.75).translate(0,3.9,0),new T.MeshStandardMaterial({color:0x182013,roughness:1}),cyp);inst(new T.CylinderGeometry(.13,.18,1.6,5),dark,trunk)}
+/* ---------- נקודות אור ---------- */
+function glow(list,col,size,rf=0,ph=0){const n=list.length/3,g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(list,3));g.setAttribute('a',new T.Float32BufferAttribute(Array.from({length:n},()=>rnd()),1));
+ const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{c:{value:new T.Color(...col)},z:{value:size},t:{value:0},k:{value:1},px:{value:1080},rf:{value:rf}},
+ vertexShader:`attribute float a;uniform float z,t,px,rf;varying float v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);float d=-p.z;v=(1.-rf)*(.78+.22*sin(t*(2.+a*3.)+a*40.))+rf*smoothstep(120.,18.,d);v*=exp(-d*.006);gl_Position=projectionMatrix*p;gl_PointSize=clamp(z*px/d,1.6,px*.32);}`,
+ fragmentShader:`uniform vec3 c;uniform float k;varying float v;void main(){float r=length(gl_PointCoord-.5)*2.;float core=smoothstep(.2,.05,r),h=pow(max(0.,1.-r),2.6);gl_FragColor=vec4((c*h*.85+mix(c,vec3(1.,.93,.86),.65)*core)*v*k,1.);}`});
+ const p=new T.Points(g,m);p.frustumCulled=false;sc.add(p);glows.push(m);return p}
+/* 1,154 אורות: אחד לכל תאונה קשה או קטלנית ב-2024. לכל אור שני מקומות: מפוזר, ומרוכז (44% מהם בתוך 10% מהאורך) */
+const F0=14,FL=142,B0=F0+58,BL=FL*.1;const field=(()=>{const n=1154,hotN=Math.round(n*.44),a=[],p=[],q=[],h=[];const lat=()=>{const side=rnd()<.5?-1:1;return side>0?8+Math.pow(rnd(),1.25)*58:-6.6-Math.pow(rnd(),1.25)*58};
+ while(a.length<n){const s=F0+rnd()*FL,l=lat();if(a.some(z=>Math.abs(z[0]-s)<.8&&Math.abs(z[1]-l)<.8))continue;a.push([s,l])}
+ a.forEach(([s,l],i)=>{const y=(s,l)=>Math.max(-.2,hill(s,l))+.4;p.push(...P(s,l,y(s,l)));let t;if(i<hotN)t=B0+(s-F0)/FL*BL;else{t=F0+(s-F0)/FL*(FL-BL);if(t>B0)t+=BL}q.push(...P(t,l,y(t,l)));h.push(i<hotN?1:0)});
+ const g=glow(p,[1,.13,.05],1.25);g.geometry.setAttribute('to',new T.Float32BufferAttribute(q,3));g.geometry.setAttribute('hot',new T.Float32BufferAttribute(h,1));const m=g.material;m.uniforms.m={value:0};m.uniforms.k.value=1.4;
+ m.vertexShader=m.vertexShader.replace('attribute float a;','attribute float a,hot;attribute vec3 to;uniform float m;').replace('vec4(position,1.)','vec4(mix(position,to,smoothstep(0.,1.,clamp(m*1.6-a*.6,0.,1.))),1.)').replace('gl_Position=','v*=mix(1.,hot>.5?1.35:.32,m);gl_Position=');m.needsUpdate=true;return g})();
+/* בתים רחוקים */
+{const h=[];for(let i=0;i<260;i++){const s=rnd()*(END+500),side=rnd()<.5?-1:1,l=side*(210+rnd()*260);h.push(rx(s)+l,ry(s)+14+rnd()*34+Math.sin(s*.01)*8,-s-80)}const g=glow(h,[1,.72,.38],1.1);g.material.uniforms.k.value=.8;sc.userData.town=g}
+/* ---------- שמיים ---------- */
+const sky=new T.Mesh(new T.SphereGeometry(1200,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{dawn:{value:0}},vertexShader:`varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec3 d;uniform float dawn;float h(vec3 p){return fract(sin(dot(p,vec3(12.98,78.23,37.7)))*43758.5);}void main(){vec3 n=normalize(d);float y=n.y;vec3 a=mix(vec3(.055,.06,.085),vec3(.006,.01,.024),smoothstep(-.02,.32,y));a+=vec3(.16,.085,.03)*exp(-abs(y)*16.)*(.55+.45*sin(n.x*5.+1.));
+ vec3 b=mix(vec3(1.,.56,.24),vec3(.30,.42,.68),smoothstep(0.,.42,y));b=mix(b,vec3(.10,.17,.40),smoothstep(.3,.9,y));float sun=pow(max(0.,dot(n,normalize(vec3(.12,.045,-1.)))),380.);b+=vec3(1.,.8,.5)*(sun*2.2+.55*pow(max(0.,dot(n,normalize(vec3(.12,.045,-1.)))),14.));
+ vec3 c=mix(a,b,dawn);vec3 q=floor(n*210.);float s=step(.9975,h(q))*smoothstep(.03,.25,y);vec3 f=fract(n*210.)-.5;c+=vec3(.9,.95,1.)*s*smoothstep(.34,.0,length(f))*(1.-dawn)*.9;gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
+ }`}));sky.renderOrder=-2;sc.add(sky);
+const ridge=(r,hh,col,sd)=>{const p=[],ix=[],n=900;for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,y=hh*(.55+.25*Math.sin(a*7+sd)+.16*Math.sin(a*17+sd*2)+.08*Math.sin(a*41+sd));p.push(Math.sin(a)*r,-40,Math.cos(a)*r,Math.sin(a)*r,y,Math.cos(a)*r);if(i){const k=i*2;ix.push(k-2,k,k-1,k-1,k,k+1)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);const m=new T.Mesh(g,new T.MeshBasicMaterial({color:col,side:T.DoubleSide,fog:false}));m.renderOrder=-1;sc.add(m);return m};
+const r1=ridge(1050,86,0x070b13,1),r2=ridge(820,54,0x05080e,4);
+/* ---------- אור ---------- */
+const hemi=new T.HemisphereLight(0x55709a,0x14120e,.32);sc.add(hemi);const sun=new T.DirectionalLight(0xffb070,0);sun.position.set(60,30,-200);sc.add(sun);
+const car=new T.Group();sc.add(car);sc.add(cam);const beams=[-.62,.62].map(x=>{const l=new T.SpotLight(0xfff0d6,900,170,.46,.75,1.25);l.position.set(x+.38,-.62,-1.6);l.target.position.set(x*3+.6,-1.1,-34);car.add(l,l.target);return l});
+const far=new T.SpotLight(0xfff0d6,260,220,.2,1,1);far.position.set(.38,-.5,-1.6);far.target.position.set(.4,1.4,-60);car.add(far,far.target);
+
+
+/* ---------- פסי אור של תנועה, כמו בחשיפה ארוכה ---------- */
+const trails=(()=>{const g=new T.Group(),u={t:{value:0},k:{value:0}};for(let i=0;i<46;i++){const red=i%2,l=(red?1:-1)*(1.15+rnd()*1.5),h=.45+rnd()*.75,pts=[];for(let s=D[5]-14;s<D[5]+330;s+=5)pts.push(new T.Vector3(...P(s,l+Math.sin(s*.03+i)*.16,h)));
+  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{...u,c:{value:new T.Color(...(red?[1,.1,.05]:[1,.86,.62]))},o:{value:rnd()*9},w:{value:(red?1:-1)*(.7+rnd()*.6)}},vertexShader:'varying float x;varying float d;void main(){x=uv.x;vec4 p=modelViewMatrix*vec4(position,1.);d=-p.z;gl_Position=projectionMatrix*p;}',fragmentShader:'uniform vec3 c;uniform float t,k,o,w;varying float x,d;void main(){float f=fract(x*3.+o-t*.16*w);float b=.2+1.5*pow(f,w>0.?5.:5.);gl_FragColor=vec4(c*b*k*exp(-d*.006),1.);}'});
+  g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),170,.05+rnd()*.05,5),m))}g.userData=u;sc.add(g);return g})();
+/* האור האחד */
+const oneP=P(D[6]+17,-6.6,.5),one=glow(oneP,[1,.12,.05],3);one.material.uniforms.k.value=0;const oneL=new T.PointLight(0xff2a12,0,34,1.3);oneL.position.set(oneP[0],oneP[1]+.5,oneP[2]);sc.add(oneL);
+
+/* ---------- מצלמה: לכל שקף מקום וזווית, ותמיד תנועה רציפה מהמקום הנוכחי ---------- */
+const V={start:{s:0,l:1.4,u:1.3,p:.1,y:0,lamp:1},toll:{s:6,l:0,u:15,p:-.03,y:0,lamp:0},driver:{s:D[7],l:1.4,u:1.3,p:.05,y:0,lamp:1},
+ miss:{s:D[6],l:1.4,u:1.25,p:.07,y:.02,lamp:1},limit:{s:D[5],l:9,u:11,p:.02,y:.07,lamp:0,tr:1},qr:{s:D[7],l:1.4,u:1.4,p:.08,y:0,lamp:1},end:{s:D[8],l:1.4,u:1.9,p:.13,y:0,lamp:0,dawn:1}};
+const K=['s','l','u','p','y','lamp','m','tr','dawn'],full=v=>Object.fromEntries(K.map(k=>[k,v[k]||0]));
+let now_=full(V.start),A=now_,B=now_,t0=0,TT=1,lampK=1,oneK=0,oneTo=0;
+const fly=(id,q,T_)=>{A={...now_};B=full(V[id]);t0=performance.now();TT=(q.quick||still)?.001:(q.back?1.6:T_||3)*1000};
+let last=performance.now(),tm=0,ready=false,home=false,homeT=0;const v3=new T.Vector3();
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;const id=Deck.steps[Deck.i]?.id;if(!ready||id==='opening'||id==='demo'||home&&now-homeT>1600||Dots?.on&&now-Dots.t>1000)return;tm+=dt;
+ const e=sm((now-t0)/TT);K.forEach(k=>now_[k]=lerp(A[k],B[k],e));const c=now_,h=head(c.s),drift=still?0:1;
+ const p=P(c.s,c.l,c.u);cam.position.set(p[0]+Math.sin(tm*.21)*.12*drift*(1+c.u*.05),p[1]+Math.sin(tm*.33)*.05*drift*(1+c.u*.08),p[2]);cam.rotation.order='YXZ';cam.rotation.set(c.p+(ry(c.s+3)-ry(c.s-3))/6*(c.u<3?.8:0),-h*(c.u<3?1:.3)+c.y,(head(c.s+8)-h)*-.25);
+ const q=P(c.s,1.44,1.28);car.position.set(...q);car.rotation.set(0,-h,0);
+ lampK+=((id==='miss'&&oneTo?0:c.lamp)-lampK)*Math.min(1,dt*6);oneK+=(oneTo-oneK)*Math.min(1,dt*2);
+ const w=c.dawn;beams.forEach(b=>b.intensity=230*lampK*(1-w));far.intensity=330*lampK*(1-w);hemi.intensity=.42+w*2.2;hemi.color.setRGB(lerp(.33,1,w),lerp(.44,.78,w),lerp(.6,.66,w));sun.intensity=w*2.6;sky.material.uniforms.dawn.value=w;sky.position.copy(cam.position);r1.position.set(cam.position.x,ry(c.s)-6,cam.position.z);r2.position.copy(r1.position);
+ r1.material.color.setRGB(lerp(.011,.36,w),lerp(.018,.22,w),lerp(.035,.27,w));r2.material.color.setRGB(lerp(.006,.17,w),lerp(.01,.11,w),lerp(.02,.16,w));sc.fog.color.setRGB(lerp(.004,.78,w),lerp(.007,.44,w),lerp(.016,.28,w));sc.fog.density=lerp(.0052,.0034,w);sc.userData.town.material.uniforms.k.value=.8*(1-w);
+ field.material.uniforms.m.value=c.m;field.material.uniforms.k.value=1.4+c.m*3.4;field.material.uniforms.z.value=1.25+c.m*1.5+clamp((c.u-3)/12)*.5;field.visible=c.s<D[1]+30;trails.userData.t.value=tm;trails.userData.k.value=c.tr;trails.visible=c.tr>.01;
+ one.material.uniforms.k.value=oneK*1.8;oneL.intensity=oneK*90;
+ const px=re.domElement.height;glows.forEach(m=>{m.uniforms.t.value=tm;m.uniforms.px.value=px});re.render(sc,cam)}
+/* ---------- שקפים ---------- */
+$('#qrh').innerHTML=["111111100011010011111001101111111", "100000100000011101000100101000001", "101110101101110011101110001011101", "101110101010101010010011101011101", "101110101111000100100011001011101", "100000101101111111001110101000001", "111111101010101010101010101111111", "000000001011001100011111100000000", "101111100100011101010010101111100", "111000000101000000111111001101111", "011101111110000110101000011010110", "000110000000001110000110011011100", "011110111101000000100010010111001", "000011011100111111010100010101111", "000110101110111001000010111011110", "001101000001001010000100011011100", "000000100011100001000010110110001", "101111010000000011011001001101101", "110101101000101101001000000110110", "111000011001100101101110101111100", "011111111000010010011001110111010", "100111000101111100111001001000101", "100000111011011111100100000000010", "101111001001111100100110110110100", "101111101001111101000010111110010", "000000001001000010110000100010111", "111111100110101100101011101010110", "100000101001010110001111100011110", "101110101101000100101010111111001", "101110101111000111011100010011011", "101110101000011000101000111100000", "100000100000011010000100011011100", "111111101001101011000011111100010"].map((r,y)=>[...r].map((v,x)=>v==='1'?`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="#1c120a"/>`:'').join('')).join('');
+{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),d=x.createImageData(256,256);for(let i=0;i<65536;i++){const v=Math.random()*255;d.data.set([v,v,v,255],i*4)}x.putImageData(d,0,0);$('#grain').style.background=`url(${c.toDataURL()})`}window.LIT_T=13.1;const shade={driver:1,miss:.55};let aT;
+const step=(id,notes,T_,o={})=>({id,notes,enter(q){Dots.hide();oneTo=0;$('#one').classList.remove('on');this.ph=0;document.querySelectorAll('.t').forEach(e=>{e.style.setProperty('--w',(q.quick?0:o.w??Math.max(.2,(T_||3)*.42))+'s');e.classList.toggle('on',e.dataset.s===id)});$('#shade').style.opacity=shade[id]||0;setHome(false);$('#names').classList.toggle('on',id==='end');if(id==='start'&&!q.back){now_=full({...V.start,s:-70});}if(id==='limit'&&!q.back){now_=full({...V.limit,s:D[5]-130});}fly(id,q,T_);o.enter&&o.enter.call(this,q)},leave:o.leave,next:o.next});
+const QA=`\n\n**Waze?** יש שם התראות מנובמבר 2023. אצלנו החישוב והטעויות גלויים, והמספר משתנה לפי שעה וסוג יום. לא בדקנו איך זה מחושב אצלם.\n**למה לא Gradient boosting (0.099)?** בחרנו לפי 2023, לפני שפתחנו את המבחן.\n**אזעקות שווא?** סימנו 3,744 משבצות, וב־352 מהן קרתה תאונה קשה.\n**מזג אוויר?** בדקנו על 2022 ו־2023, לא שיפר.`;
+/* ---------- הנקודות: כל המספרים והמפה. 3,120 נקודות, אחת לכל קטע של 2 ק״מ ---------- */
+Dots=(()=>{
+const {seg,roads,avg}=Data,N=seg.length,W=1920,H=1080,INK=[206,216,232],HOT=[255,74,48],GREY=[84,96,116],BG='#04060b';
+let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647,R1=Array.from({length:N},rn),R2=Array.from({length:N},rn);
+const io=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const dot=(x,y,r,c)=>({x,y,r,c});
+const top=new Set([...seg].sort((a,b)=>b.past-a.past||a.i-b.i).slice(0,312).map(s=>s.i));
+/* הסידורים */
+const S={},yN=Math.min(...seg.map(s=>s.Y)),Z=[4.05,-3,yN,560,44];
+const map=(k,cx,cy,ox,oy,f)=>seg.map(s=>{const o=f(s);return dot(ox+(s.X-cx)*k,oy+(s.Y-cy)*k,o[0],o[1])});
+S.map=map(2.44,0,yN,560,30,()=>[2.5,INK]);
+S.top=map(...Z,s=>top.has(s.i)?[3.2+Math.sqrt(s.past)*.95,HOT]:[2.3,GREY]);
+const nd=Data.D.days;
+S.hour=(b,d)=>map(...Z,s=>{const v=s.v[d*8+b];return[Math.max(1.2,Math.sqrt(v/nd[d])*205),Data.ratio(s,d,b)>=3?HOT:INK]});
+const SC=[.014623397,.092011245,.098179415],sum=SC[0]+SC[1]+SC[2],cnt=SC.map(x=>Math.round(x/sum*N));cnt[2]=N-cnt[0]-cnt[1];const GAP=10.6,X0=1440;
+{const o=[...seg].sort((a,b)=>b.X-a.X).map(s=>s.i);S.bars=[];let q=0;cnt.forEach((n,k)=>{for(let m=0;m<n;m++)S.bars[o[q++]]=dot(X0-Math.floor(m/14)*GAP,290+k*222+(m%14)*GAP,4.45,[GREY,INK,HOT][k])})}
+S.road=r=>{const a=roads.get(r),x=a.map(s=>s.X),y=a.map(s=>s.Y),w=Math.max(...x)-Math.min(...x)+1,h=Math.max(...y)-Math.min(...y)+1,k=Math.min(860/w,880/h,60),cx=(Math.max(...x)+Math.min(...x))/2,cy=(Math.max(...y)+Math.min(...y))/2,g=Math.min(30,Math.max(6,k*.95));
+ return map(k,cx,cy,580,540,s=>s.road===r?[Math.max(3.5,g*Math.min(1,.28+Math.sqrt(s.past)/5.2)),s.past?HOT:INK]:[Math.min(4,1.4+k*.12),[52,61,77]])};
+/* האורות מהכביש: 1,154 נקודות מתחילות בדיוק איפה שהאורות נמצאים על המסך */
+const fromRoad=()=>{const p=field.geometry.attributes.position,v=new T.Vector3(),L=[];cam.updateMatrixWorld();
+ for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const d=v.distanceTo(cam.position);v.project(cam);if(v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1)L.push([(v.x*.5+.5)*W,(-v.y*.5+.5)*H,clamp(190/d,1.6,10)])}
+ L.sort((a,b)=>a[0]-b[0]);const s=[...seg].sort((a,b)=>b.past-a.past).slice(0,L.length).sort((a,b)=>a.X-b.X),o=S.map.map(m=>dot(m.x,m.y,0,INK));s.forEach((g,k)=>o[g.i]=dot(...L[k],HOT));return o};
+/* מנוע */
+const cv=$('#dots'),c=cv.getContext('2d');let K=1;
+const cur=S.map.map(p=>({...p,c:[...p.c]}));let from=cur,to=S.map,t0=0,o={T:1,spread:0};
+const api={on:false,t:0,fit(k){const w=Math.min(2560,Math.round(1920*k*Math.min(devicePixelRatio||1,2)));cv.width=w;cv.height=Math.round(w*9/16);K=w/1920},
+ show(){if(!api.on){api.on=true;api.t=performance.now();cv.classList.add('on')}},hide(){auto=0;typed='';$('#typed').classList.remove('on');$('#tip').classList.remove('on');if(api.on){api.on=false;api.t=performance.now();cv.classList.remove('on')}}};
+const put=a=>a.forEach((p,i)=>Object.assign(cur[i],p,{px:p.x,py:p.y,c:[...p.c]}));
+function morph(target,opt){from=cur.map(p=>({...p,c:[...p.c]}));to=target;o={T:1,spread:.4,curve:0,wait:0,late:0,...opt};if(o.quick||still){o.T=.001;o.wait=0}t0=performance.now()+o.wait*1000}
+function move(now){const t=(now-t0)/1000,mv=o.T*(1-o.spread);for(let i=0;i<N;i++){const a=from[i],b=to[i],p=cur[i],d=o.delay?o.delay(i):R1[i],u=clamp((t-d*o.T*o.spread)/mv),e=io(u);let x=lerp(a.x,b.x,e),y=lerp(a.y,b.y,e);
+ if(o.curve&&u>0&&u<1){const k=Math.sin(Math.PI*u)*o.curve*(R2[i]-.5)*2;x-=(b.y-a.y)*k;y+=(b.x-a.x)*k}
+ p.px=p.x;p.py=p.y;p.x=x;p.y=y;p.r=lerp(a.r,b.r,e);const f=o.late?clamp((u-o.late)/(1-o.late)):e;for(let q=0;q<3;q++)p.c[q]=lerp(a.c[q],b.c[q],f)}}
+function paint(now){const rest=(now-t0)/1000>o.T;c.setTransform(K,0,0,K,0,0);c.globalCompositeOperation='source-over';c.fillStyle=BG;c.fillRect(0,0,W,H);const B=new Map();
+ for(const p of cur){if(p.r<.05||p.x<-60||p.x>1980||p.y<-60||p.y>1140)continue;const key=(p.c[0]>>3)<<10|(p.c[1]>>3)<<5|p.c[2]>>3;let b=B.get(key);if(!b)B.set(key,b={f:p.c.map(v=>v|0).join(),q:[],hot:p.c[0]-p.c[2]});b.q.push(p)}
+ for(const b of [...B.values()].sort((a,b)=>a.hot-b.hot)){
+  if(b.hot>90){c.fillStyle=`rgba(${b.f},.13)`;c.globalCompositeOperation='lighter';c.beginPath();for(const p of b.q){const r=p.r*2.3+3;c.moveTo(p.x+r,p.y);c.arc(p.x,p.y,r,0,6.2832)}c.fill();c.globalCompositeOperation='source-over'}
+  c.fillStyle=`rgb(${b.f})`;c.beginPath();for(const p of b.q){let dx=rest?0:(p.x-p.px)*.9,dy=rest?0:(p.y-p.py)*.9;const m=Math.hypot(dx,dy);if(m>1.4){const k=m>70?70/m:1,a=Math.atan2(dy,dx),h=Math.PI/2;dx*=k;dy*=k;c.moveTo(p.x+Math.cos(a-h)*p.r,p.y+Math.sin(a-h)*p.r);c.arc(p.x,p.y,p.r,a-h,a+h);c.arc(p.x-dx,p.y-dy,p.r,a+h,a+3*h);c.closePath()}else{c.moveTo(p.x+p.r,p.y);c.arc(p.x,p.y,p.r,0,6.2832)}}c.fill()}}
+/* שעון: שעה, סוג יום, כמה מוקדים וכמה מהתאונות הצפויות בהם */
+let hourB=7,day=0,auto=0,tick=0;const DN=['א׳–ה׳','שישי','שבת'];
+$('#hours').innerHTML=[...Array(8)].map((_,b)=>`<button type="button" data-b="${b}" aria-label="${b*3}:00"><b></b><span>${String(b*3).padStart(2,'0')}</span></button>`).join('');
+$('#days').innerHTML=DN.map((t,d)=>`<button type="button" data-d="${d}">${t}</button>`).join('');
+const mx=Math.max(...avg.map((v,i)=>v/nd[i>>3]));
+const setHour=(b,d=day,T_=.55)=>{hourB=(b+8)%8;day=d;$('#clock').textContent=String(hourB*3).padStart(2,'0')+':00';
+ const i=day*8+hourB,h=seg.filter(s=>Data.ratio(s,day,hourB)>=3),p=h.reduce((t,s)=>t+s.v[i],0)/(avg[i]*N);
+ $('#share').innerHTML=`${h.length} מוקדים, ${Math.round(100*p)}% מהתאונות הקשות הצפויות`;
+ document.querySelectorAll('#hours button').forEach((e,k)=>{e.setAttribute('aria-pressed',k===hourB);e.firstChild.style.height=100*avg[day*8+k]/nd[day]/mx+'%'});document.querySelectorAll('#days button').forEach((e,k)=>e.setAttribute('aria-pressed',k===day));
+ morph(S.hour(hourB,day),{T:T_,spread:.15})};
+$('#hours').addEventListener('click',e=>{const b=e.target.closest('button');if(b){auto=0;setHour(+b.dataset.b);b.blur()}});
+$('#days').addEventListener('click',e=>{const b=e.target.closest('button');if(b){auto=0;setHour(hourB,+b.dataset.d);b.blur()}});
+$('#bars').innerHTML=['ניחוש','הכלל הפשוט','המודל שלנו'].map((n,k)=>{const y=290+k*222+69,e=X0-Math.ceil(cnt[k]/14)*GAP;return`<span class="barlab" style="right:110px;top:${y-36}px">${n}</span><span class="barnum" style="right:${1920-e+18}px;top:${y-62}px">${['0.015','0.092','0.098'][k]}</span>`}).join('')+'<p class="p" style="position:absolute;top:920px;right:110px">פי 6.7 מניחוש, קצת יותר מהכלל הפשוט. הציון: PR-AUC, בין 0 ל־1.</p>';
+/* מקלידים מספר כביש, והנקודות שלו יוצאות */
+let typed='';const IDS=['map','top','hours','test'],id=()=>Deck.steps[Deck.i]?.id;
+const showRoad=()=>{auto=0;const r=+typed,a=roads.get(r);$('#tyN').textContent=typed;if(a){const p=a.reduce((t,s)=>t+s.past,0),m=a.reduce((x,s)=>s.past>x.past?s:x);$('#tyA').textContent=`${p.toLocaleString('en')} תאונות קשות וקטלניות`;$('#tyB').innerHTML=p?R(`2015–2024<br>הכי הרבה: ק״מ ${m.km}–${m.km+2}, ${m.past} תאונות`):R('2015–2024');morph(S.road(r),{T:1,spread:.35,curve:.1})}else{$('#tyA').textContent='';$('#tyB').textContent=[...roads.keys()].some(k=>String(k).startsWith(typed))?'…':'אין כביש כזה בנתונים'}$('#typed').classList.add('on')};
+const clear=()=>{if(!typed)return false;typed='';$('#typed').classList.remove('on');Deck.steps[Deck.i].enter({back:true,again:true});return true};
+Deck.anykey=k=>{if(!IDS.includes(id()))return;if(/^\d$/.test(k)){typed=(typed+k).slice(-4);showRoad();return true}if(k==='Backspace'&&typed){if(typed.length>1){typed=typed.slice(0,-1);showRoad()}else clear();return true}if(k==='Escape')return clear()};
+const dn=Deck.next,dp=Deck.prev;Deck.next=()=>{clear()||dn()};Deck.prev=()=>{clear()||dp()};
+/* עכבר: מי הנקודה הזאת */
+const tip=$('#tip');$('#stage').addEventListener('mousemove',e=>{let hover=null;const b=$('#stage').getBoundingClientRect(),x=(e.clientX-b.left)/Deck.scale,y=(e.clientY-b.top)/Deck.scale;
+ if(api.on&&id()!=='test'){let d=260;for(let i=0;i<N;i++){const q=(cur[i].x-x)**2+(cur[i].y-y)**2;if(q<d){d=q;hover=seg[i]}}}
+ tip.classList.toggle('on',!!hover);if(hover){tip.textContent=R(`כביש ${hover.road}, ק״מ ${hover.km}–${hover.km+2} · ${hover.past} תאונות קשות, 2015–2024`);tip.style.left=Math.min(1300,x+22)+'px';tip.style.top=Math.max(10,y-60)+'px'}});
+/* השקפים */
+const st=(id,notes,go,x={})=>({id,notes,...x,enter(q){oneTo=0;$('#one').classList.remove('on');document.querySelectorAll('.t').forEach(e=>{e.style.setProperty('--w',(q.quick||q.again?0:x.w??.5)+'s');e.classList.toggle('on',e.dataset.s===id)});$('#shade').style.opacity=0;$('#names').classList.remove('on');const fresh=!api.on;setHome(false);go(q,fresh);api.show()},leave(){auto=0;typed='';$('#typed').classList.remove('on');tip.classList.remove('on')}});
+api.steps=[
+st('map',`**עומר** · 1:20–1:27\n״אז שאלנו את עצמנו: תאונות הן סתם מזל רע, או שיש להן מקום קבוע?״\n\n**לדיוק:** על הכביש כל אור היה תאונה. פה כל נקודה היא קטע של 2 ק״מ.\n**אפשר להקליד מספר כביש** בכל שקף של נקודות, למשל 443. חץ או מחיקה מחזירים.`,(q,f)=>{if(f&&!q.back&&!q.quick)put(fromRoad());morph(S.map,{T:q.back?.9:2.6,wait:f&&!q.back?.7:0,spread:.4,curve:.16,late:.45,quick:q.quick,delay:i=>.6*S.map[i].y/1080+.4*R1[i]})},{w:1.7}),
+st('top',`**עומר** · 1:27–1:38\n״חילקנו את הכבישים לקטעים קצרים, וגילינו שכמעט חצי מהתאונות הקשות קורות בעשירית מהם. זה כבר לא מזל.״\n\n**לדיוק:** 44% מחושב על 2015–2023, כמו בעמוד ההגשה. הצביעה כוללת גם את 2024, ושם 43%.\n**עכבר** מעל נקודה מראה איזה קטע זה וכמה תאונות היו בו.`,q=>morph(S.top,{T:q.again?.8:1.7,quick:q.quick,delay:i=>S.top[i].y/1080})),
+st('hours',`**עומר** · 1:38–1:53\n(השעון רץ לבד, בערך 13 שניות. לדבר בזמן שהוא רץ.)\n״וזה תלוי גם בשעה. אותו קטע כביש יכול להיות רגיל לגמרי בצהריים, ומוקד תאונות בלילה.״\n(נעצר ב־21:00.) ״ואם אנחנו יודעים איפה ומתי, אפשר להזהיר את הנהג לפני שיהיה מאוחר מדי.״\n(טל ממשיך.)\n\n**לשחק עם זה:** לחיצה על שעה, או חצים למעלה ולמטה. שישי או שבת מחליפים את סוג היום.\n**אם שואלים איזה קטע:** כביש 4, ק״מ 140–142, ביום חול. פי 1.2 מהממוצע ב־12–15, ופי 3.4 ב־3–6 לפנות בוקר.\n**לדיוק:** נקודה גדולה היא יותר תאונות צפויות. אדום הוא מוקד, פי 3 ומעלה מהממוצע באותה שעה. אלה תחזיות של המודל, לא ספירה.`,(q,f)=>{auto=q.quick||q.again||q.back?0:1;tick=performance.now()+700;setHour(auto?0:hourB,auto?0:day,q.quick?.001:.9)},{key(k){if(k==='ArrowUp'||k==='ArrowDown'){auto=0;setHour(hourB+(k==='ArrowUp'?1:-1));return true}}}),
+st('test',`**טל** · 1:53–2:13\n״בשביל זה בנינו מודל שחוזה איפה ומתי צפויות יותר תאונות. כדי לבדוק אם הוא באמת עובד, הסתרנו ממנו שנה שלמה וביקשנו שיחזה אותה. הוא היה טוב בהרבה מניחוש, וקצת יותר טוב מספירה פשוטה של תאונות העבר.״\n\n**אם שואלים על המספרים:** פי 6.7 מניחוש. מול הכלל הפשוט, באלף הגרלות, ב־95% מהן היתרון היה בין 0.002 ל־0.010. המודל הוא Random forest.\n**לא להגיד:** ״המודל זיהה 92% מהתאונות״. הוא צפה כמות כוללת של 92% ממה שקרה, והכלל 74%.\n**לא להגיד:** ש־34.5% מהתאונות ב־5% מהמשבצות זה יתרון של המודל. הכלל מקבל אותו מספר.`,q=>morph(S.bars,{T:q.again?.9:2,wait:q.again?0:.5,spread:.45,curve:.2,late:.35,quick:q.quick}),{w:1.5})];
+function loop(now){requestAnimationFrame(loop);if(!api.on&&now-api.t>900)return;if(auto&&now-tick>820){tick=now;if(hourB===7&&++auto>2)auto=0;else setHour(hourB+1)}move(now);paint(now)}
+api.boot=()=>requestAnimationFrame(loop);
+return api})();
+
+/* ---------- הבית ---------- */
+const vA=$('#vA'),vB=$('#vB'),vC=$('#vC'),TX=['m0','m1','m2','m3','l1','l2','l3','l4','qrh'];let passT,muted=false,LIT=0;
+const top_=v=>[vA,vB,vC].forEach(x=>{x.classList.toggle('top',x===v);if(x!==v)x.pause()});
+const show=(on,old=[])=>TX.forEach(k=>{const e=$('#'+k);e.classList.toggle('on',on.includes(k));e.classList.toggle('old',old.includes(k))});
+const play=v=>{v.muted=muted;v.currentTime=0;top_(v);v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})};
+/* מכונית חולפת, ואחריה עוד אחת. תמיד ממשיכות הלאה */
+const passes=(first,every)=>{clearTimeout(passT);let n=0;const go=()=>{play(n++%2?vB:vA);if(every)passT=setTimeout(go,every*(n%2?1:1.35)*1000)};passT=setTimeout(go,first*1000)};
+const buzz=()=>{$('#glow').classList.add('on');clearTimeout(buzz.t);buzz.t=setTimeout(()=>$('#glow').classList.remove('on'),2600)};
+const setHome=on=>{if(on!==home){home=on;homeT=performance.now();$('#home').classList.toggle('on',on)}if(!on){clearTimeout(passT);[vA,vB,vC].forEach(v=>v.pause());show([])}};
+const room=(id,notes,o)=>({id,notes,enter(q){this.ph=0;oneTo=0;$('#one').classList.remove('on');document.querySelectorAll('.t').forEach(e=>{e.style.setProperty('--w','0s');e.classList.remove('on')});$('#shade').style.opacity=0;$('#names').classList.remove('on');setHome(true);Dots.hide();if(!o.lit){vA.pause();vA.currentTime=0;top_(vA)}o.enter.call(this,q)},leave(){clearTimeout(passT);clearInterval(LIT);clearTimeout(this.t);o.leave&&o.leave()},next(){return o.next?o.next.call(this):false}});
+addEventListener('keydown',e=>{if(e.code!=='KeyM'||e.target.closest?.('input'))return;muted=!muted;[vA,vB,vC].forEach(v=>v.muted=muted);const m=$('#mute');m.textContent=muted?'הסאונד כבוי':'הסאונד דולק';m.style.opacity=1;setTimeout(()=>m.style.opacity=0,1200)});
+const lit=()=>{clearTimeout(passT);vC.pause();const f=()=>{vC.currentTime=Math.max(0,vC.duration-.05)};vC.readyState?f():vC.addEventListener('loadedmetadata',f,{once:true});top_(vC)};
+Deck.steps=[Deck.opening,
+room('wait',`**נועם** · 0:37–1:00\n״כולכם בטח מכירים את ההרגשה הזאת. מישהו שאתם אוהבים יצא הביתה, והוא כבר היה אמור להגיע.״\n**לחיצה.** עולה ההודעה שלו.\n״בהתחלה אתם לא מתרגשים. אבל הזמן עובר, הוא לא עונה, ואתם מתחילים לדמיין את הגרוע מכול.״\n**לחיצה.** עולה ״הגעת?״. (לעצור לשנייה.)\n\n**זה סיפור, לא מקרה אמיתי.** אם יש ערב אמיתי כזה, לספר אותו במקום.\n**M** מכבה את הסאונד.`,{enter(q){show([]);passes(q.quick?1:2.4,9)},next(){if(this.ph===0){this.ph=1;show(['m0']);buzz();return true}if(this.ph===1){this.ph=2;show(['m1']);buzz();passes(3.4,9);return true}return false}}),
+step('start',`**נועם** · 1:00–1:10\n״זה הכביש שהוא נוסע בו עכשיו. וכל אור אדום שאתם רואים כאן הוא תאונה קשה שבאמת קרתה.״\n\n**לדיוק:** כל אור הוא תאונה קשה או קטלנית אחת, מ־2024, בכבישים הבין־עירוניים.`,4.4,{w:2.2}),
+step('toll',`**נועם** · 1:10–1:20\n״כל זה בשנה אחת. זה יוצא שלוש תאונות קשות בכל יום, ומאחורי כל אחת מהן יש מישהו שחיכה בבית.״\n(עומר ממשיך.)\n\n**אם שואלים על מגמה:** ב־2015 היו 725. יכול להיות שחלק מהעלייה הוא שינוי ברישום, לא אימתנו.`,3.2),
+...Dots.steps,
+step('limit',`**טל** · 2:13–2:28\n״אבל חשוב לנו להגיד גם מה אנחנו לא יודעים. אין לנו נתונים על כמה מכוניות עברו בכל כביש, ולכן לעולם לא נגיד לכם שדרך מסוימת בטוחה.״`,3.4),
+step('miss',`**טל** · 2:28–2:43\n״והיו גם מקומות שבהם טעינו. בקטע הזה לא הייתה אף תאונה קשה במשך תשע שנים, אז המודל העריך שהסיכוי כמעט אפסי.״\n**לחיצה.** האורות כבים, אור אחד נדלק, ואחרי שנייה עולה ״היא קרתה.״\n״והיא קרתה.״\n(לא להסביר. לעצור לשנייה, ואז **לחיצה**. אביב ממשיך.)\n\n**אם שואלים למה:** בין 2015 ל־2023 לא הייתה שם אף תאונה קשה, אז לא היה לו ממה ללמוד. זה הגבול של השיטה.`,3.2,{next(){if(this.ph)return false;this.ph=1;oneTo=1;$('#one').classList.add('on');return true}}),
+room('wait2',`**אביב** · 2:43–2:50\n(חוזרים לחדר. עולה עוד ״הגעת?״.)\n״אנחנו לא יכולים למנוע כל תאונה. אבל אנחנו כן יכולים להגיד לו, בזמן הנסיעה, איפה כדאי להאט.״\n**לחיצה.**`,{enter(q){show(['m1'],['m1']);this.t=setTimeout(()=>{show(['m1','m2'],['m1']);buzz()},q.quick?50:1700);passes(q.quick?1.5:3.6,9)}}),
+step('driver',`**אביב** · 2:50–3:55, הדגמה חיה\n״זאת האפליקציה שלנו. לפני שיוצאים לדרך מפעילים נסיעה, והיא מלווה אתכם בזמן אמת. כל עוד הכול רגיל, היא לא מפריעה. אבל ברגע שאתם מגיעים למוקד תאונות, קופצת התראה שאומרת לכם להוריד את הרגל מהגז.״\n**עכשיו לוחצים על ״נסיעה לדוגמה״.** ההתראה קופצת מיד, עם צליל. לשתוק ולתת לקהל לראות. אחרי כ־7 שניות הטלפון חוזר לבד לכביש 4.\n״ואפשר גם להתכונן מראש. לפני הנסיעה בוחרים כביש, יום ושעה, ורואים כמה תאונות צפויות שם ביחס לממוצע.״\n**לוחצים על השעה ובוחרים 3–6.**\n״תראו איך המספר משתנה, באותו כביש בדיוק, רק כי שינינו את השעה.״\n״ככה הוא יוצא לדרך כשהוא כבר יודע איפה להאט.״\n(נועם סוגר.)\n\n**ב־3–6** המספר עולה מ־9.4 ל־12.2.\n**לדיוק:** המספר הוא ביחס לממוצע של אותה שעה. ב־3–6 צפויות פחות תאונות בסך הכול, אבל הקטע הזה בולט עוד יותר.\n**זאת האפליקציה עצמה, לא סרטון.** להמשיך: PageDown או חץ.\n**אם משהו נתקע:** לא לתקן מול הקהל. להגיד את המשפט האחרון ולעבור.\n**לא להגיד** ״מסוכן לכם״. להגיד ״צפויות פה יותר תאונות״.`,3,{enter(q){Deck.app.show(4,112,0,5);clearTimeout(aT);aT=setTimeout(()=>{$('#phone').classList.remove('full');Deck.app.place(300,62,440,932,390,54)},q.quick||q.back?50:1500)},leave(){clearTimeout(aT);Deck.app.hide()}}),
+room('home',`**אף אחד לא מדבר** · 3:55–4:40\nשלוש הודעות בלי תשובה. מכונית עוברת וממשיכה. לחכות.\n**לחיצה אחת, ולא לגעת יותר.** בערך 14 שניות הכול קורה לבד: הפנסים נעצרים, אור מתחת לדלת, הדלת נפתחת, ״הגעתי.״\n\n**נועם** (רק אחרי ש״הגעתי״ על המסך. לעצור לשנייה.)\n״על הנסיעה הזאת לא תשמעו מחר בחדשות, כי לא קרה בה כלום.״ **לחיצה:** עולה ״לא קרה כלום.״ (לעצור לשנייה.)\n״וזה בדיוק מה שאנחנו רוצים: שכולם יגיעו הביתה.״ **לחיצה:** עולה ״זה כל מה שאנחנו רוצים.״\n**ולשתוק. זה הסוף.** את הלחיצה הבאה עושים רק כשמתחילות השאלות.\n\n**אם שואלים:** אנחנו לא טוענים שהאפליקציה מנעה תאונה. את זה לא מדדנו.`,{enter(q){this.lit=false;show(['m1','m2'],['m1','m2']);this.t=setTimeout(()=>{show(['m1','m2','m3'],['m1','m2']);buzz()},q.quick?50:1900);passes(q.quick?1.5:4.6,0)},
+ next(){const me=this;if(this.ph===0){this.ph=1;clearTimeout(this.t);clearTimeout(passT);show([]);$('#glow').classList.remove('on');play(vC);clearInterval(LIT);LIT=setInterval(()=>{if(vC.currentTime>=window.LIT_T||vC.ended||vC.error){clearInterval(LIT);me.lit=true;show(['l1'])}},60);return true}if(this.ph===1){if(!this.lit)return true;this.ph=2;show(['l2']);return true}if(this.ph===2){this.ph=3;show(['l2','l3']);return true}return false}}),
+room('qr',`**זמן השאלות, לא חלק מחמש הדקות.**\n**נועם:** ״ובינתיים, ספרו לנו באיזה כביש אתם חוזרים הביתה, ונבדוק אותו ביחד.״\n**לחיצה** פותחת את האפליקציה על כל המסך.`,{lit:1,enter(){lit();show(['qrh','l4'])}}),
+{id:'demo',notes:`**זמן השאלות. אביב**\nלכתוב את מספר הכביש שמישהו מהקהל אמר, ולבחור אותו.\nאם אין שם מוקד, להגיד ״לא צפויות יותר תאונות מהרגיל״. לא להגיד ״בטוח״.\n**להמשיך:** PageDown או חץ.`,enter(){Deck.app.find();$('#phone').classList.add('full');Deck.app.place(0,0,1920,1080,1320,0)},leave(){Deck.app.hide()}},
+step('end',`**זמן השאלות.** השקף הזה נשאר ברקע. המשפט על הרגל והגז כתוב עליו, ואין צורך להקריא אותו.\n**מי עונה:** נועם על המוצר, אביב על האפליקציה והקוד, טל על הנתונים והמודל, עומר על העיצוב.`+QA,6,{w:2.6})];
+Deck.app.onstate=m=>{if(m.mode!=='user'||!m.road)return;const r=Math.floor(m.ratio*10)/10;$('#live').textContent=r>=1?'פי '+r.toFixed(1):'פחות';$('#liveW').innerHTML=R(`כביש ${m.road}, ק״מ ${m.km}–${m.km+2}<br>${Deck.time(m.day,m.block)}`)};
+document.fonts.ready.then(()=>{ready=true;Dots.boot();Deck.start();requestAnimationFrame(frame)});
+
+}</script>
+</body></html>

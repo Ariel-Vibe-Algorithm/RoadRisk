@@ -1,0 +1,21 @@
+{
+  "v": 5,
+  "createdOnFiles": { "v": 1, "at": "2026-12-24T23:23:29Z" },
+  "lists": "css",
+  "format": { "v": 1, "shared": ["project/deck.css"] },
+  "title": "RoadRisk IL - מצגת הפיץ'",
+  "cover": "open",
+  "order": ["open", "video", "toll", "where", "question", "driver", "test", "miss", "limit", "demo", "end", "qa-models"],
+  "sections": {
+    "s1": { "description": "סרטון הפתיחה, ואז הבעיה: כמה תאונות ואיפה הן מתרכזות", "start": "open" },
+    "s2": { "description": "המוצר: השאלה, ומסך הנהג", "start": "question" },
+    "s3": { "description": "כמה זה עובד, איפה טעינו ומה המפה לא יודעת", "start": "test" },
+    "s4": { "description": "הדמו והסיום", "start": "demo" },
+    "s5": { "description": "גיבוי לשאלות, לא מוצג", "start": "qa-models" }
+  },
+  "faces": {
+    "rubik": { "family": "Rubik", "href": "https://fonts.googleapis.com/css2?family=Rubik:wght@400..900&display=swap" },
+    "barlow-condensed": { "family": "Barlow Condensed", "href": "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap" }
+  },
+  "designSystems": []
+}

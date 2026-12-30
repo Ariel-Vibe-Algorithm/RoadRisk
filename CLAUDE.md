@@ -20,6 +20,7 @@ Academic team project: Vibe Coding with Claude, Ariel University, Fall 2026.
 
 - `RoadRisk(New)/`: the **active** project. Each folder is self-contained: `src/`, `tests/`, `notebooks/`, `docs/`, `data/`. Run commands from inside it, e.g. `cd "RoadRisk(New)" && python -m pytest`.
 - The previous project, FlyCheck (flight delays at TLV), was removed from the tree on 29.12 at the team's request. It is in the git history, and its M2 state is in the branch `flycheck-archive` (`78c448b`).
+- `presentation/`: the demo-day presentation, its earlier versions and the source of the opening film. Read `presentation/CLAUDE.md` before touching it. It is not under `docs/`, because GitHub Pages would put it online.
 - `WORKLOG.md` (root): the journal, in Hebrew. Entries before 29.11 are about FlyCheck.
 
 ## RoadRisk IL

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoadRisk IL: המפה</title>
+<meta name="claude:search" content="A live, full-screen Hebrew presentation for the RoadRisk IL student project, told entirely on one bright blue road map of Israel. Each slide zooms to another place, road width shows severe accidents, one slide computes the hotspots for the actual current hour, and typing a road number flies to that road. The working RoadRisk app runs inside it.">
+<style>
+@font-face{font-family:Rubik;font-weight:500;src:url(fonts/rubik-500.woff2)}
+@font-face{font-family:Rubik;font-weight:900;src:url(fonts/rubik-900.woff2)}
+body{font-family:Rubik,Arial,sans-serif;color:#fff}
+#stage{background:#0f35cc}
+#map{position:absolute;inset:0;width:1920px;height:1080px}
+#shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to left,#0f35cc 30%,rgba(15,53,204,.86) 42%,rgba(15,53,204,0) 62%);opacity:0;transition:opacity .7s}
+.t{position:absolute;right:110px;top:0;width:860px;height:1080px;display:flex;flex-direction:column;justify-content:center;opacity:0;transform:translateX(40px);pointer-events:none;transition:opacity .22s,transform .22s}
+.t.on{opacity:1;transform:none;transition:opacity .6s var(--w,.7s),transform .8s var(--w,.7s) cubic-bezier(.2,.8,.3,1)}
+h1,p{margin:0}
+.big{font-weight:900;font-size:310px;line-height:.92;letter-spacing:-.04em;white-space:nowrap}
+.st{font-weight:900;font-size:136px;line-height:1.02;letter-spacing:-.02em}
+.h{font-weight:900;font-size:70px;line-height:1.1;margin-top:28px}
+.p{font-weight:500;font-size:42px;line-height:1.35;color:#d5deff;margin-top:18px}
+body[data-step=driver] #shade{background:linear-gradient(to left,#0f35cc 46%,rgba(15,53,204,.82) 54%,rgba(15,53,204,0) 68%)}
+body.typing .t.on,body.typing #qr,body.typing #names,body.typing #bars,body.typing .pin{opacity:0!important;transition:opacity .15s!important}
+.y{color:#ffe500}
+#list{margin-top:34px;font-weight:500;font-size:46px;display:grid;gap:12px}#list div{display:grid;grid-template-columns:240px 300px 1fr;align-items:baseline}#list b{font-weight:900;font-size:54px}#list i{font-style:normal;font-weight:900;color:#ffe500;font-size:54px}
+.pin{position:absolute;transform:translate(-50%,-50%);opacity:0;transition:opacity .25s;display:flex;align-items:center;gap:16px;white-space:nowrap;font-weight:900;font-size:44px;direction:rtl}
+.pin.on{opacity:1;transition:opacity .5s 1.6s}.pin i{font-style:normal;flex:none;width:84px;height:84px;border-radius:50%;background:#ffe500;color:#0f35cc;display:grid;place-items:center;font-size:50px}.pin span{font-weight:500;font-size:32px}
+#bars{display:grid;gap:46px;margin-top:70px;width:1000px;position:absolute;left:110px;top:190px;opacity:0;transition:opacity .2s}#bars.on{opacity:1;transition:opacity .5s .5s}
+#bars div{font-weight:900;font-size:56px;display:flex;justify-content:space-between;align-items:baseline;padding-bottom:16px}#bars i{display:block;height:34px;border:7px solid #fff;border-top:0;box-sizing:border-box;width:0;transition:width 1.2s cubic-bezier(.3,.8,.3,1)}#bars.on i{transition-delay:.7s}#bars section:last-child i{border-color:#ffe500}#bars section:last-child b{color:#ffe500}#bars b{font-size:92px}
+#one{opacity:0;transition:opacity .3s}#one.on{opacity:1;transition:opacity .6s .5s}
+#qr{position:absolute;left:150px;top:150px;width:780px;height:780px;background:#fff;opacity:0;transition:opacity .3s;padding:48px;box-sizing:border-box}#qr.on{opacity:1;transition:opacity .6s .7s}
+#names{position:absolute;right:110px;bottom:120px;display:grid;grid-template-columns:auto auto;gap:26px 90px;font-weight:900;font-size:54px;opacity:0;transition:opacity .3s}#names.on{opacity:1;transition:opacity .8s 1.5s}#names span{font-weight:500;font-size:38px;color:#d5deff;margin-inline-start:16px}
+#typed{position:absolute;inset:0;opacity:0;transition:opacity .2s;pointer-events:none;background:linear-gradient(to left,#0f35cc 34%,rgba(15,53,204,0) 58%)}#typed.on{opacity:1}#typed>div{position:absolute;right:110px;top:0;height:1080px;width:760px;display:flex;flex-direction:column;justify-content:center}
+#phone{border:12px solid #071c78;box-sizing:content-box;box-shadow:0 30px 90px rgba(3,14,70,.55)}#phone.full{border-width:0;box-shadow:none}
+</style></head><body>
+<div id="stage">
+<canvas id="map"></canvas><div id="shade"></div>
+<div class="t" data-s="question" style="width:900px"><h1 class="st" style="font-size:150px">איפה כדאי<br>להוריד רגל<br>מהגז?</h1></div>
+<div class="t" data-s="toll"><h1 class="big">1,154</h1><p class="h">תאונות קשות וקטלניות<br>בשנה אחת</p><p class="p">כבישים בין־עירוניים, 2024</p></div>
+<div class="t" data-s="top"><h1 class="big y">44%</h1><p class="h">מהתאונות הקשות<br>ב־10% מהקטעים</p><p class="p">2015–2023, מקור: ANYWAY</p></div>
+<div class="t" data-s="now"><p class="h" style="margin:0 0 10px" id="nowD"></p><h1 class="big" id="nowT">00:00</h1><p class="h">המוקדים ברגע זה</p><div id="list"></div></div>
+<div class="t" data-s="driver"><h1 class="big y" id="live">פי 9.4</h1><p class="h">מקטע ממוצע</p><p class="p" id="liveW">כביש 4, ק״מ 112–114</p></div>
+<div class="t" data-s="test" style="width:640px"><h1 class="st">המבחן:<br>2024</h1><p class="h" style="font-size:52px">שנה שהמודל לא ראה</p><p class="p">קצת יותר מהכלל הפשוט,<br>פי 6.7 מניחוש.<br>הציון: PR-AUC</p></div>
+<div id="bars"><section><div>ניחוש<b>0.015</b></div><i data-w="14.9"></i></section><section><div>הכלל הפשוט<b>0.092</b></div><i data-w="93.7"></i></section><section><div>המודל שלנו<b>0.098</b></div><i data-w="100"></i></section></div>
+<div class="t" data-s="miss"><p class="h" style="margin:0 0 10px;font-size:52px">כביש 98, שישי בצהריים</p><h1 class="big">0.2%</h1><p class="h" style="font-size:60px">סיכוי לתאונה קשה,<br>לפי המודל</p><p class="h y" id="one" style="font-size:120px">היא קרתה.</p></div>
+<div class="t" data-s="limit" style="width:960px"><h1 class="st">יותר תאונות<br>≠ כביש<br>מסוכן יותר</h1><p class="p" style="font-size:48px">אנחנו לא יודעים כמה מכוניות עברו שם.</p></div>
+<div class="t" data-s="qr" style="width:800px"><h1 class="st" style="font-size:180px">עכשיו<br>אתם.</h1><p class="p" style="font-size:52px;margin-top:34px">איזה כביש לקח אתכם לכאן?</p></div>
+<div class="t" data-s="end" style="width:980px;height:760px"><h1 class="st" style="font-size:126px">אפשר להחזיר<br>את הרגל לגז.<br><span class="y">בזהירות.</span></h1></div>
+<div id="names"><p>נועם גיבור<span>מוצר</span></p><p>טל הדרי<span>דאטה</span></p><p>אביב נאמן<span>קוד</span></p><p>עומר ברק<span>עיצוב</span></p></div>
+<div id="pins"></div>
+<svg id="qr" viewBox="0 0 33 33" shape-rendering="crispEdges"></svg>
+<div id="typed"><div><h1 class="big y" id="tyN"></h1><p class="h" id="tyA"></p><p class="p" id="tyB"></p></div></div>
+</div>
+<script src="../_shared/app/data.js"></script><script src="../_shared/shell.js"></script>
+<script>{
+const {seg,roads,ratio,hottest,D,KX,KY}=Data,N=seg.length,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+roads.forEach(a=>{for(let i=1;i<a.length;i++){const p=a[i-1],s=a[i];if(s.km-p.km<=14&&Math.hypot(s.X-p.X,s.Y-p.Y)<=Math.max(5,(s.km-p.km)*1.3)){p.next=s;s.prev=p}}});
+const find=(r,k)=>seg.find(s=>s.road===r&&s.km===k),top=new Set([...seg].sort((a,b)=>b.past-a.past||a.i-b.i).slice(0,312).map(s=>s.i));
+/* ---------- סגנון: לכל קטע עובי וצבע (0 לבן, 1 צהוב), ונעים אליהם בהדרגה ---------- */
+const w=new Float32Array(N).fill(1.4),y=new Float32Array(N),al=new Float32Array(N).fill(.8),tw=w.slice(),ty=y.slice(),ta=al.slice();
+const style=f=>seg.forEach(s=>{const [a,b,c]=f(s);tw[s.i]=a;ty[s.i]=b;ta[s.i]=c});
+const plain=()=>[2.3,0,.85],byPast=s=>[1.1+Math.sqrt(s.past)*1.25,0,s.past?.95:.5],hot=s=>top.has(s.i)?[4+Math.sqrt(s.past)*1.5,1,1]:[1.2,0,.4],byHour=(d,b)=>s=>{const r=ratio(s,d,b);return r>=3?[3.5+r*1.25,1,1]:[1+r*1.1,0,.55]};
+/* ---------- מצלמה: זום חלק בין שני מקומות (van Wijk) ---------- */
+const X=l=>(l-35)*KX,Y=l=>(31.5-l)*KY;
+const V={israel:[X(34.98),Y(31.42),2.42,700],north:[X(35.02),Y(32.18),3.9,640],center:[X(34.86),Y(32.03),24,600],road4:[find(4,112).X,find(4,112).Y,30,800],golan:[find(98,28).X,find(98,28).Y,24,560]};
+let cam=[...V.israel],from=cam,to=cam,t0=0,T=1,zoomF=null;
+function zoomer([x0,y0,k0],[x1,y1,k1]){const w0=1080/k0,w1=1080/k1,dx=x1-x0,dy=y1-y0,d2=dx*dx+dy*dy,r=1.25;if(d2<1e-6){const S=Math.log(w1/w0)/r;return{S:Math.abs(S),at:t=>[x0,y0,1080/(w0*Math.exp(r*t*S))]}}
+ const d1=Math.sqrt(d2),b0=(w1*w1-w0*w0+r**4*d2)/(2*w0*r*r*d1),b1=(w1*w1-w0*w0-r**4*d2)/(2*w1*r*r*d1),r0=Math.log(Math.sqrt(b0*b0+1)-b0),r1=Math.log(Math.sqrt(b1*b1+1)-b1),S=(r1-r0)/r;return{S,at:t=>{const s=t*S,c=Math.cosh(r0),u=w0/(r*r*d1)*(c*Math.tanh(r*s+r0)-Math.sinh(r0));return[x0+u*dx,y0+u*dy,1080/(w0*c/Math.cosh(r*s+r0))]}}}
+const fly=(v,q={})=>{from=[...cam];to=[...v];zoomF=zoomer(from,to);T=(q.quick||still)?.001:clamp(zoomF.S*620,700,3300)*(q.back?.6:1);t0=performance.now()};
+/* ---------- ציור ---------- */
+const cv=$('#map'),c=cv.getContext('2d');let K=1;Deck.onfit=k=>{const q=Math.min(2560,Math.round(1920*k*Math.min(devicePixelRatio||1,2)));cv.width=q;cv.height=Math.round(q*9/16);K=q/1920};
+const px=x=>(x-cam[0])*cam[2]+cam[3],py=v=>(v-cam[1])*cam[2]+540;
+const poly=r=>{c.beginPath();r.forEach(a=>{a.forEach(([lo,la],i)=>c[i?'lineTo':'moveTo'](px(X(lo)),py(Y(la))));c.closePath()})};
+const CITY=[['חיפה',32.794,34.989,-1],['תל אביב',32.08,34.775,-1],['ירושלים',31.775,35.215,1],['באר שבע',31.252,34.791,-1],['אילת',29.555,34.952,-1],['טבריה',32.79,35.535,1]];
+let shields=[],mark=null,markT=0,pulse=0,last=performance.now();
+function draw(now){const dt=Math.min(.05,(now-last)/1000);last=now;const u=clamp((now-t0)/T),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;if(zoomF){const q=zoomF.at(e);cam=[q[0],q[1],q[2],lerp(from[3],to[3],e)]}
+ const g=1-Math.exp(-dt*(still?99:4.2));for(let i=0;i<N;i++){w[i]+=(tw[i]-w[i])*g;y[i]+=(ty[i]-y[i])*g;al[i]+=(ta[i]-al[i])*g}
+ c.setTransform(K,0,0,K,0,0);c.fillStyle='#0f35cc';c.fillRect(0,0,1920,1080);poly(D.basemap.land);c.fillStyle='#2350ee';c.fill();c.lineWidth=2;c.strokeStyle='#5f82ff';c.stroke();poly(D.basemap.lakes);c.fillStyle='#0f35cc';c.fill();c.stroke();
+ const z=clamp(Math.pow(cam[2]/2.42,.42),1,3.4),B=new Map();c.lineCap=c.lineJoin='round';
+ for(let i=0;i<N;i++){const s=seg[i],x=px(s.X),v=py(s.Y);if(x<-120||x>2040||v<-120||v>1200)continue;const W=Math.max(1,Math.round(w[i]*z*2)/2),key=Math.round(y[i]*4)*1e4+Math.round(al[i]*8)*1e3+W;let b=B.get(key);if(!b){b={W,y:Math.round(y[i]*4)/4,a:Math.round(al[i]*8)/8,l:[]};B.set(key,b)}b.l.push(s)}
+ [...B.values()].sort((a,b)=>a.y-b.y||a.W-b.W).forEach(b=>{c.beginPath();b.l.forEach(s=>{const x=px(s.X),v=py(s.Y);if(s.prev){c.moveTo((x+px(s.prev.X))/2,(v+py(s.prev.Y))/2);c.lineTo(x,v)}else c.moveTo(x-.5,v);if(s.next)c.lineTo((x+px(s.next.X))/2,(v+py(s.next.Y))/2);else c.lineTo(x+.5,v)});c.lineWidth=b.W;c.strokeStyle=`rgba(255,${Math.round(lerp(255,229,b.y))},${Math.round(lerp(255,0,b.y))},${b.a})`;c.stroke()});
+ c.textBaseline='middle';if(cam[2]<9){c.font='500 28px Rubik,Arial';c.fillStyle='#fff';c.strokeStyle='#2350ee';c.lineWidth=9;CITY.forEach(([t,la,lo,d])=>{c.textAlign=d>0?'left':'right';c.strokeText(t,px(X(lo))+d*26,py(Y(la)));c.fillText(t,px(X(lo))+d*26,py(Y(la)))})}
+ const sh=clamp((e-.7)/.3);if(sh>0&&shields.length){c.globalAlpha=sh;c.textAlign='center';shields.forEach(([r,k])=>{const s=find(r,k);if(!s)return;const x=px(s.X),v=py(s.Y),q=42+String(r).length*24;c.fillStyle='#fff';c.beginPath();c.roundRect(x-q/2,v-31,q,62,12);c.fill();c.fillStyle='#0f35cc';c.font='900 42px Rubik,Arial';c.fillText(r,x,v+3)});c.globalAlpha=1}
+ if(mark){const x=px(mark.X),v=py(mark.Y),on=pulse?clamp((now-pulse)/500):0;c.lineWidth=8;c.strokeStyle='#ffe500';if(pulse)for(let k=0;k<3;k++){const q=((now-pulse)/1500-k*.33)%1;if(q>0){c.globalAlpha=(1-q)*.8;c.beginPath();c.arc(x,v,44+q*230,0,7);c.stroke()}}c.globalAlpha=clamp((e-.6)/.4);c.beginPath();c.arc(x,v,44,0,7);c.stroke();if(on){c.fillStyle='#ffe500';c.beginPath();c.arc(x,v,46*(1+.5*Math.sin(on*3.14))*on,0,7);c.fill()}c.globalAlpha=1}
+ if(pins.length)pins.forEach(p=>{p.e.style.left=px(p.s.X)+p.dx+'px';p.e.style.top=py(p.s.Y)+p.dy+'px'})}
+/* ---------- חמשת המקומות ---------- */
+const pins=[[20,14,1,'12–18',12,-150,0],[4,110,2,'108–114',10,170,40],[20,20,3,'18–24',9,-150,0],[4,116,4,'114–120',9,170,-20],[20,6,5,'4–10',8,-150,20]].map(([r,k,n,q,x,dx,dy])=>{const e=document.createElement('div');e.className='pin';e.innerHTML=`<i>${n}</i>פי ${x}`;if(dx<0)e.style.flexDirection='row-reverse';$('#pins').append(e);return{e,s:find(r,k),dx,dy}});
+/* ---------- עכשיו ---------- */
+const setNow=()=>{const n=Deck.nowT();$('#nowT').textContent=n.txt;$('#nowD').textContent=['יום חול','יום שישי','שבת'][n.day];const l=hottest(n.day,n.block,3);$('#list').innerHTML=l.map(([s,r])=>`<div><b>כביש ${s.road}</b><span>ק״מ ${R(s.km+'–'+(s.km+2))}</span><i>פי ${(Math.floor(r*10)/10).toFixed(1)}</i></div>`).join('');return n};
+setInterval(()=>{if(Deck.steps[Deck.i]?.id==='now'){const n=setNow();style(byHour(n.day,n.block))}},5000);
+/* ---------- מקלידים מספר כביש, והמפה טסה אליו ---------- */
+let typed='';const showRoad=()=>{const r=+typed,a=roads.get(r);$('#tyN').textContent=typed;$('#typed').classList.add('on');document.body.classList.add('typing');if(!a){$('#tyA').textContent='';$('#tyB').textContent=[...roads.keys()].some(k=>String(k).startsWith(typed))?'…':'אין כביש כזה בנתונים';return}
+ const p=a.reduce((t,s)=>t+s.past,0),m=a.reduce((x,s)=>s.past>x.past?s:x),xs=a.map(s=>s.X),ys=a.map(s=>s.Y),W=Math.max(...xs)-Math.min(...xs)+2,H=Math.max(...ys)-Math.min(...ys)+2;$('#tyA').textContent=`${p.toLocaleString('en')} תאונות קשות וקטלניות`;$('#tyB').innerHTML=R(p?`2015–2024<br>הכי הרבה: ק״מ ${m.km}–${m.km+2}, ${m.past} תאונות`:'2015–2024');
+ style(s=>s.road===r?[4+Math.sqrt(s.past)*2.2,1,1]:[1.2,0,.35]);mark=null;shields=[[r,a[a.length>>1].km]];fly([(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2,Math.min(860/W,860/H,38),600])};
+const back=()=>{if(!typed)return false;typed='';$('#typed').classList.remove('on');document.body.classList.remove('typing');Deck.steps[Deck.i].enter({again:1});return true};
+Deck.anykey=k=>{if(['opening','driver','demo'].includes(Deck.steps[Deck.i].id))return;if(/^\d$/.test(k)){typed=(typed+k).slice(-4);showRoad();return true}if(k==='Backspace'&&typed){typed=typed.slice(0,-1);if(typed)showRoad();else{typed='x';back()}return true}if(k==='Escape')return back()};
+const dn=Deck.next,dp=Deck.prev;Deck.next=()=>{back()||dn()};Deck.prev=()=>{back()||dp()};
+/* ---------- שקפים ---------- */
+$('#qr').innerHTML=["111111100011010011111001101111111", "100000100000011101000100101000001", "101110101101110011101110001011101", "101110101010101010010011101011101", "101110101111000100100011001011101", "100000101101111111001110101000001", "111111101010101010101010101111111", "000000001011001100011111100000000", "101111100100011101010010101111100", "111000000101000000111111001101111", "011101111110000110101000011010110", "000110000000001110000110011011100", "011110111101000000100010010111001", "000011011100111111010100010101111", "000110101110111001000010111011110", "001101000001001010000100011011100", "000000100011100001000010110110001", "101111010000000011011001001101101", "110101101000101101001000000110110", "111000011001100101101110101111100", "011111111000010010011001110111010", "100111000101111100111001001000101", "100000111011011111100100000000010", "101111001001111100100110110110100", "101111101001111101000010111110010", "000000001001000010110000100010111", "111111100110101100101011101010110", "100000101001010110001111100011110", "101110101101000100101010111111001", "101110101111000111011100010011011", "101110101000011000101000111100000", "100000100000011010000100011011100", "111111101001101011000011111100010"].map((r,y)=>[...r].map((v,x)=>v==='1'?`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="#0a1f7a"/>`:'').join('')).join('');
+const shade={now:.9,five:1,driver:1,test:1,miss:1,qr:0};let aT;
+const step=(id,view,sty,notes,o={})=>({id,notes,enter(q){this.ph=0;mark=o.mark||null;pulse=0;$('#one').classList.remove('on');document.querySelectorAll('.t').forEach(e=>{e.style.setProperty('--w',q.quick?'0s':(o.w??.7)+'s');e.classList.toggle('on',e.dataset.s===id)});$('#shade').style.opacity=shade[id]||0;$('#qr').classList.toggle('on',id==='qr');$('#names').classList.toggle('on',id==='end');pins.forEach(p=>p.e.classList.toggle('on',id==='five'));$('#bars').classList.toggle('on',id==='test');document.querySelectorAll('#bars i').forEach(e=>e.style.width=id==='test'?e.dataset.w+'%':'0');shields=o.sh||[];cv.style.opacity=o.dim??1;style(sty);fly(view,q);o.enter&&o.enter.call(this,q)},leave:o.leave,next:o.next});
+cv.style.transition='opacity .6s';
+const QA=`\n\n**Waze?** יש שם התראות מנובמבר 2023. אצלנו החישוב והטעויות גלויים, והמספר משתנה לפי שעה וסוג יום. לא בדקנו איך זה מחושב אצלם.\n**למה לא Gradient boosting (0.099)?** בחרנו לפי 2023, לפני שפתחנו את המבחן.\n**אזעקות שווא?** סימנו 3,744 משבצות, וב־352 מהן קרתה תאונה קשה.\n**מזג אוויר?** בדקנו על 2022 ו־2023, לא שיפר.`;
+Deck.steps=[Deck.opening,
+step('question',V.israel,plain,`**נועם**\nאלה הכבישים הבין־עירוניים של ישראל. ושאלה אחת: איפה כדאי להוריד רגל מהגז?\n(מכאן והלאה הכול קורה על המפה הזאת. כל לחיצה היא מקום אחר.)`,{w:.3}),
+step('toll',V.israel,byPast,`**נועם**\nב־2024 היו פה 1,154 תאונות קשות וקטלניות. בממוצע שלוש ביום. ככל שהקו עבה יותר, קרו בו יותר.\n\n(העובי: 2015–2024.)\n**אם שואלים על מגמה:** ב־2015 היו 725. יכול להיות שחלק מהעלייה הוא שינוי ברישום, לא אימתנו.`,{w:.2}),
+step('top',V.north,hot,`**נועם**\nהצהוב הוא עשרה אחוז מהקטעים. 44 אחוז מהתאונות הקשות קרו שם.\n\n**לדיוק:** 44% מחושב על 2015–2023, כמו בעמוד ההגשה. הצביעה כוללת גם את 2024, ושם 43%.`),
+step('now',V.north,s=>byHour(Deck.nowT().day,Deck.nowT().block)(s),`**עומר**\n**זה חי.** השעון הוא השעה עכשיו, והמפה מראה את המוקדים של השעה הזאת, היום.\nמוקד הוא קטע שצפויות בו לפחות פי 3 תאונות קשות מקטע ממוצע באותה שעה.\n(לקרוא את שלושת הכבישים שמופיעים. הם משתנים לפי השעה, אז להסתכל לפני שעולים.)`,{enter:setNow}),
+step('driver',V.road4,byHour(0,5),`**עומר**\nכביש 4, ק״מ 112, חמישי אחר הצהריים. **זאת האפליקציה עצמה, רצה פה עכשיו.**\nמוקד תאונות. האטו ושמרו מרחק. פי 9.4 מקטע ממוצע באותה שעה.\n(אפשר ללחוץ בה: ״למה?״, לשנות שעה, לבחור כביש. המספר הגדול משתנה איתה.)`,{enter(q){Deck.app.show(4,112,0,5);clearTimeout(aT);aT=setTimeout(()=>{$('#phone').classList.remove('full');Deck.app.place(230,62,440,932,390,54)},q.quick||q.back?50:700)},leave(){clearTimeout(aT);Deck.app.hide()}}),
+step('test',V.israel,plain,`**אביב**\nכמה זה עובד? שמרנו את 2024 בצד, ורק בסוף בדקנו.\nניחוש: 0.015. כלל פשוט, שמסתכל רק על העבר של הקטע: 0.092. המודל, Random forest: 0.098.\nהפער מהכלל קטן, אבל עקבי: באלף הגרלות, ב־95% מהן הוא הוביל ב־0.002 עד 0.010.\n\n**לא להגיד:** ש־34.5% מהתאונות ב־5% מהמשבצות זה יתרון של המודל. הכלל מקבל אותו מספר.`,{dim:.12}),
+step('miss',V.golan,s=>s.road===98?[5,0,1]:[1.4,0,.45],`**טל**\n(המפה טסה לגולן.) ופה טעינו. כביש 98, שישי בצהריים. המודל נתן סיכוי של 0.2 אחוז לתאונה קשה.\n**לחיצה.**\nהיא קרתה.\nבתשע שנים לא הייתה שם אף תאונה קשה, אז לא היה לו ממה ללמוד. זה לא באג. זה הגבול של השיטה.`,{w:1.5,mark:find(98,28),sh:[[98,40],[90,430]],next(){if(this.ph)return false;this.ph=1;pulse=performance.now();$('#one').classList.add('on');return true}}),
+step('limit',V.israel,()=>[2.2,0,.5],`**טל**\n(כל הקווים חוזרים לאותו עובי.) יש דבר שהמפה לא יודעת: כמה מכוניות עברו. בכביש עמוס יש יותר תאונות, אבל גם המון נהגים.\nאז אנחנו לא אומרים ״הסיכון שלכם פי תשע״, ולא ״הדרך הזאת בטוחה״. אנחנו אומרים: פה קורות יותר תאונות קשות, אז פה שווה להוריד רגל.`,{w:1}),
+step('qr',V.israel,plain,`**נועם**\nעכשיו אתם. תסרקו. ואיזה כביש לקח אתכם לכאן?\n**פשוט להקליד את מספר הכביש.** המפה טסה אליו עם מספר התאונות. חץ מחזיר.\n(עובד גם בכל שקף אחר, למשל בזמן השאלות.)`,{dim:0}),
+{id:'demo',notes:`**נועם**\nהאפליקציה החיה, על כל המסך. ״אני בדרך״, ולבחור כביש.\nאם אין שם מוקד, להגיד ״לא צפויות יותר תאונות מהרגיל״. לא להגיד ״בטוח״.\n**להמשיך:** PageDown או חץ.`,enter(){Deck.app.entry();$('#phone').classList.add('full');Deck.app.place(0,0,1920,1080,1320,0)},leave(){Deck.app.hide()}},
+step('end',V.israel,byPast,`**נועם**\nאפשר להחזיר את הרגל לגז. בזהירות. תודה, נשמח לשאלות.\n(אפשר להקליד מספר כביש גם עכשיו.)`+QA,{w:.6})];
+const sr=showRoad;Deck.app.onstate=m=>{if(m.mode!=='user'||!m.road)return;const r=Math.floor(m.ratio*10)/10;$('#live').textContent=r>=1?'פי '+r.toFixed(1):'פחות';$('#liveW').innerHTML=R(`כביש ${m.road}, ק״מ ${m.km}–${m.km+2}<br>${Deck.time(m.day,m.block)}`);
+ if(Deck.steps[Deck.i].id==='driver'){const s=find(m.road,m.km);style(byHour(m.day,m.block));if(s&&(Math.abs(to[0]-s.X)>.1||Math.abs(to[1]-s.Y)>.1))fly([s.X,s.Y,30,800])}};
+Deck.app.anyRoad=1;
+document.fonts.ready.then(()=>{Deck.start();const f=n=>{requestAnimationFrame(f);const id=Deck.steps[Deck.i].id;if(typed)cv.style.opacity=1;if(id!=='opening'&&id!=='demo')draw(n)};requestAnimationFrame(f)});
+}</script>
+</body></html>
