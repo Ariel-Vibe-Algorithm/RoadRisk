@@ -1,0 +1,10 @@
+node_modules/
+frames/
+options/shots/d/
+options/shots/p/
+options/V/*.jpg
+options/V/*.wav
+options/*.mp4
+preview/
+/opening.mp4
+__pycache__/

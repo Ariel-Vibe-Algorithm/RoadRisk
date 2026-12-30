@@ -1,0 +1,122 @@
+{
+  "fonts": {
+    "hebrew": "DejaVu Sans",
+    "display": "Oswald",
+    "roles": "Barlow Condensed",
+    "labels": "Inter"
+  },
+  "sizes": {
+    "heading": 53,
+    "typing": 32,
+    "skip": 24,
+    "roleTitle": 149,
+    "first": 105,
+    "last": 132,
+    "badge": 52,
+    "bubble": 31,
+    "teamName": 43,
+    "teamRole": 31,
+    "task": 20.5,
+    "alert": 27,
+    "action": 23,
+    "end": 64
+  },
+  "widths": {
+    "heading": 405,
+    "bubbles": [
+      279,
+      364,
+      316,
+      383
+    ],
+    "end": 760
+  },
+  "opening": {
+    "heading": "היכרות עם הצוות",
+    "typing": "שלום, אני נועם ואני...",
+    "skip": "SKIP INTRO",
+    "school": "אוניברסיטת אריאל",
+    "footerLeft": "מצגת_סופית_אחרונה_‎2.pptx‎"
+  },
+  "brand": {
+    "name": "RoadRisk IL",
+    "first": "ROAD",
+    "last": "RISK",
+    "suffix": "IL"
+  },
+  "team": [
+    {
+      "name": "AVIV NEEMAN",
+      "role": "CODE",
+      "bubble": "אצלי זה עובד.",
+      "tasks": [
+        "אשם אם",
+        "זה קורס"
+      ],
+      "bubbleLines": [
+        "אצלי זה עובד."
+      ],
+      "setupLines": [
+        "לא רץ?"
+      ]
+    },
+    {
+      "name": "OMER BARAK",
+      "role": "DESIGN",
+      "bubble": "רק שני פיקסלים שמאלה.",
+      "tasks": [
+        "אשם אם",
+        "זה עקום"
+      ],
+      "bubbleLines": [
+        "רק שני פיקסלים",
+        "שמאלה."
+      ],
+      "setupLines": [
+        "סיימתי."
+      ]
+    },
+    {
+      "name": "TAL HADARY",
+      "role": "DATA",
+      "bubble": "חשוד.",
+      "tasks": [
+        "אשם אם",
+        "המספרים זזים"
+      ],
+      "bubbleLines": [
+        "חשוד."
+      ],
+      "setupLines": [
+        "הדאטה נקי."
+      ]
+    },
+    {
+      "name": "NOAM GIBOR",
+      "role": "PRODUCT",
+      "bubble": "יש לי רעיון, הוויז׳ן הוא ש...",
+      "tasks": [
+        "אשם בכל",
+        "השאר"
+      ],
+      "bubbleLines": [
+        "יש לי רעיון,",
+        "הוויז׳ן הוא ש..."
+      ],
+      "setupLines": [
+        "תקשיבו."
+      ]
+    }
+  ],
+  "map": {
+    "road": "6",
+    "time": "עכשיו",
+    "alert": "קטע כביש מסוכן לפניך",
+    "action": "תוריד את הרגל מהגז"
+  },
+  "end": "תורידו את הרגל מהגז. תרימו את העיניים אלינו.",
+  "endLines": [
+    "תורידו את הרגל מהגז.",
+    "תרימו את העיניים אלינו."
+  ]
+}

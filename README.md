@@ -40,6 +40,10 @@ python -m pytest
 python -m http.server 8000 --directory ..\docs   # the app locally: http://localhost:8000/app/
 ```
 
+## The demo-day presentation
+
+In [`presentation/`](presentation/README.md). Run it with `python presentation/start.py`.
+
 ## Team
 
 Roles are the four M3 roles in the course guidelines (version 3, 16.12). The PR numbers link each item to the work on GitHub.
