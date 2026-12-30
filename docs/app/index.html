@@ -88,6 +88,10 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer;backgro
 .bar{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 4px;position:relative;z-index:1}
 .bar button{min-height:44px;min-width:44px;padding:0 10px;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:6px}.bar button:hover{color:#fff}
 .bar img{width:32px;height:32px}
+/* the top of the card folds it (a tap on the handle or on the bar, or a swipe down) */
+#grab{position:absolute;top:0;left:50%;width:120px;height:30px;min-height:0;min-width:0;margin-left:-60px;padding:0;cursor:pointer}
+#grab::before{content:"";position:absolute;top:7px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:rgba(255,255,255,.45)}
+#grab:hover::before,#grab:focus-visible::before{background:#fff}.bar{cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .where{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-weight:600}
 .sh{color:#fff;border:2px solid #fff;border-radius:7px;font:700 17px/1 Rubik,sans-serif;min-width:40px;padding:5px 7px;display:inline-block;text-align:center;flex:none}
 .verdict{font:700 clamp(38px,5vw,50px)/1 Rubik,sans-serif;color:var(--v);margin-bottom:10px}
@@ -171,10 +175,10 @@ button.next:hover{background:rgba(0,0,0,.36)}
 .sec{font:700 22px/1.2 Rubik,sans-serif;margin:28px 0 4px;padding-top:16px;border-top:1px solid rgba(255,255,255,.16)}
 .sub{font-size:15px;color:var(--mute);margin-bottom:10px}
 .read{min-height:24px;font-size:15px;font-weight:600;margin-top:8px}
-.heat{display:grid;grid-template-columns:repeat(8,minmax(0,1fr)) 50px;gap:3px;direction:ltr}
+.heat{display:grid;grid-template-columns:50px repeat(4,minmax(0,1fr));gap:4px}
 .hc{height:36px;border-radius:6px;background:rgba(255,77,80,var(--a));transition:transform .15s}.hc:hover{transform:scale(1.08)}
 .hc[aria-pressed=true]{box-shadow:0 0 0 2px #fff;transform:scale(1.08)}
-.hl{font-size:14px;font-weight:600;align-self:center;text-align:end;direction:rtl}.hh{font-size:12px;color:var(--mute);text-align:center;margin-top:3px}
+.hl{font-size:14px;font-weight:600;align-self:center;text-align:start}.hh{font-size:13px;font-weight:600;color:var(--mute);text-align:center;margin-top:3px}.hh small{display:block;font-size:11px;font-weight:400}
 .scale{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:8px}.scale i{flex:0 0 110px;height:8px;border-radius:4px;background:linear-gradient(to right,rgba(255,77,80,1),rgba(255,77,80,.1))}
 .filt{display:grid;gap:8px;margin:6px 0 4px}
 .filt select{width:100%;min-height:46px;border-radius:99px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.28);padding:0 16px;font:inherit;font-weight:600;color:#fff}.filt option{background:#1d252b;color:#fff}
@@ -189,7 +193,7 @@ button.next:hover{background:rgba(0,0,0,.36)}
 .yrs em{font-style:normal;font-size:13px;font-weight:700}
 .yl{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));direction:ltr;text-align:center;font-size:13px;color:var(--mute);margin-top:4px}
 </style>
-<section id="card" class="glass" hidden aria-live="polite"><div class="bar"><button type="button" id="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>כניסה</button><span class="barR"><button type="button" id="minBtn" aria-label="מזעור החלונית"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>מזעור</button><button type="button" id="limBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.2"/></svg>מגבלות</button><img src="logo.svg" alt="RoadRisk IL"></span></div><div id="body"></div></section>
+<section id="card" class="glass" hidden aria-live="polite"><div class="bar"><button type="button" id="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>כניסה</button><button type="button" id="grab" aria-label="מזעור החלונית"></button><span class="barR"><button type="button" id="limBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.2"/></svg>מגבלות</button><img src="logo.svg" alt="RoadRisk IL"></span></div><div id="body"></div></section>
 <div id="tools" class="glass" hidden>
   <button type="button" id="zin" aria-label="הגדלה"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   <button type="button" id="zout" aria-label="הקטנה"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
@@ -224,7 +228,9 @@ $("loading").hidden=true;
    (3 until 30.12: on roads 1 and 4 about a third of the km was red, some 6.5 alerts per 100 km; at 4 about half that) */
 const N=t=>`<span class="n">${t}</span>`,HOT=4,WORD=["לא מוקד","מעל הממוצע","מוקד תאונות"],VAR=["var(--low)","var(--mid)","var(--hot)"];
 const far=d=>d<1?N(Math.max(10,Math.round(d*100)*10))+" מ'":N(d.toFixed(1))+' ק"מ';
-const hrs=b=>`${String(3*b).padStart(2,"0")}:00–${String(3*b+3).padStart(2,"0")}:00`,DAY=["א'–ה'","שישי","שבת"];
+const hrs=b=>`${String(3*b).padStart(2,"0")}:00–${String(3*b+3).padStart(2,"0")}:00`,DAY=["א'–ה'","שישי","שבת"],
+  /* the statistics' parts of the day, 6 hours each (two 3-hour blocks): part p is blocks 2p and 2p+1 */
+  PART=["לילה","בוקר","צהריים","ערב"],PART_H=["00–06","06–12","12–18","18–24"];
 const KX=111.320*Math.cos(31.5*Math.PI/180),KY=110.900,px=lon=>(lon-35)*KX,py=lat=>(31.5-lat)*KY;
 const S=D.segments.map(([road,km,lat,lon,past,jun],i)=>({i,road,km,lat,lon,x:px(lon),y:py(lat),past,jun,v:Array(24).fill(0),week:0}));
 const roads=new Map();S.forEach(s=>{roads.has(s.road)||roads.set(s.road,[]);roads.get(s.road).push(s)});
@@ -271,8 +277,8 @@ const nowT=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{time
   return{day:p.weekday==="Fri"?1:p.weekday==="Sat"?2:0,block:Math.floor(+p.hour/3),txt:p.hour+":"+p.minute}};
 const t0=nowT();
 /* km: where on the road the driver (or the chosen point) is, exactly; pt: the chosen point, on the road.
-   up: the map turns with the drive (the compass button). oday, oblk: the statistics' window (-1: all days, all hours) */
-const st={mode:"entry",day:t0.day,block:t0.block,now:true,sel:null,how:"",nav:false,min:false,off:0,dir:0,km:null,pt:null,up:false,why:false,time:false,note:"",alts:[],cars:!still.matches,sound:true,alerts:true,oday:-1,oblk:-1,oroad:0,count:5,open:-1,trust:false};
+   up: the map turns with the drive (the compass button). oday, opart: the statistics' window, a day type and a part of the day (PART) (-1: all days, the whole day) */
+const st={mode:"entry",day:t0.day,block:t0.block,now:true,sel:null,how:"",nav:false,min:false,off:0,dir:0,km:null,pt:null,up:false,why:false,time:false,note:"",alts:[],cars:!still.matches,sound:true,alerts:true,oday:-1,opart:-1,oroad:0,count:5,open:-1,trust:false};
 /* the gear's settings, kept on this device */
 try{const o=JSON.parse(localStorage.getItem("rrset")||"{}");["sound","alerts"].forEach(k=>{if(typeof o[k]==="boolean")st[k]=o[k]})}catch(e){}
 const idx=()=>st.day*8+st.block,ratio=s=>{if(st.mode==="org")return orgVal(s)/orgAvg;const i=idx();READY[i]||need(i);return s.v[i]/avg[i]};
@@ -283,8 +289,8 @@ const hotNote=()=>`הבדיקה נעשתה על 5% העליונים. "מוקד" 
 let orgAvg=1,OC=[];
 /* hours keep their order in right-to-left text: N() in HTML, iso() in plain text (a chart's line, an option, a label) */
 const iso=t=>"\u2066"+t+"\u2069";
-const wText=(f=N)=>st.oday<0&&st.oblk<0?"כל השבוע":`${st.oday<0?"כל הימים":DAY[st.oday]}, ${st.oblk<0?"כל השעות":f(hrs(st.oblk))}`;
-function setWin(){const ds=st.oday<0?[0,1,2]:[st.oday],bs=st.oblk<0?[0,1,2,3,4,5,6,7]:[st.oblk];OC=ds.flatMap(d=>bs.map(b=>d*8+b));OC.length===24?ALL||needAll():need(...OC)}
+const wText=(f=N)=>st.oday<0&&st.opart<0?"כל השבוע":`${st.oday<0?"כל הימים":DAY[st.oday]}, ${st.opart<0?"כל היום":PART[st.opart]+" "+f(PART_H[st.opart])}`;
+function setWin(){const ds=st.oday<0?[0,1,2]:[st.oday],bs=st.opart<0?[0,1,2,3,4,5,6,7]:[2*st.opart,2*st.opart+1];OC=ds.flatMap(d=>bs.map(b=>d*8+b));OC.length===24?ALL||needAll():need(...OC)}
 function orgVal(s){if(OC.length===24)return s.week;let t=0;for(const i of OC)t+=s.v[i];return t}
 
 /* ---------- map ---------- */
@@ -306,7 +312,7 @@ const MAXK=600,NAVK=80,UPK=300;
 const clamp=()=>{V.k=Math.min(Math.max(V.k,fit*.8),MAXK);V.x=Math.min(Math.max(V.x,-95),95);V.y=Math.min(Math.max(V.y,-225),235)};
 const poly=(c,rings)=>{c.beginPath();rings.forEach(r=>{r.forEach(([lo,la],i)=>c[i?"lineTo":"moveTo"](sx(px(lo)),sy(py(la))));c.closePath()})};
 const CITY=[["חיפה",32.794,34.989,-1],["טבריה",32.79,35.535,1],["נתניה",32.322,34.853,-1],["תל אביב",32.08,34.775,-1],["ירושלים",31.775,35.215,1],["אשדוד",31.802,34.65,-1],["באר שבע",31.252,34.791,-1],["מצפה רמון",30.61,34.801,-1],["אילת",29.555,34.952,1],["קריית שמונה",33.208,35.57,1]];
-const LIGHT=[0,.1,.55,.9,1,.7,.3,.08],light=()=>st.mode==="org"?st.oblk<0?.7:LIGHT[st.oblk]:LIGHT[st.block];
+const LIGHT=[0,.1,.55,.9,1,.7,.3,.08],light=()=>st.mode==="org"?st.opart<0?.7:(LIGHT[2*st.opart]+LIGHT[2*st.opart+1])/2:LIGHT[st.block];
 const mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join()})`;
 const COL=["#5b6972","#c98c4a","#ff4d50"],WID=[1.2,1.9,3.8];
 function seg(c,s){
@@ -491,39 +497,52 @@ function trackDir(road,km,md){if(road!==dirRoad){dirRoad=road;dirKm=km;st.dir=md
 const endWatch=()=>{gen++;if(watch?.web!=null)navigator.geolocation.clearWatch(watch.web);watch?.app?.then(id=>id!=null&&NAT.unwatch(id)).catch(()=>{});watch=null};
 const unwatch=()=>{endWatch();st.me=null};
 let held=null;
-function locate(){unwatch();stop();held=null;wasHot=false;if(RD&&!MM)MM=RRMatch.create(RD);MM?.reset();gl=null;st.sel=null;st.how="wait";st.note="";st.dir=0;st.km=st.pt=null;dirRoad=0;render();
+let lastOn=null,lastOnT=0;   // the last interurban segment the location was matched to, and when: kept on a ramp up to 2 minutes
+/* moving: GPS alerts sound only while the driver moves, so a phone lying still next to a hotspot road (its location
+   jittering on and off the road, or the hour changing) stays quiet (issue #37). By the fix's own speed when it has one,
+   otherwise by the way covered in the last 8 to 20 seconds; at least 2.5 m/s (9 km/h) */
+let trail=[];
+function moving(x,y,sp,t){trail.push([x,y,t]);while(t-trail[0][2]>20000)trail.shift();
+  if(sp!=null&&isFinite(sp))return sp>=2.5;
+  const o=trail[0],s=(t-o[2])/1000;return s>=8&&Math.hypot(x-o[0],y-o[1])*1000/s>=2.5}
+function locate(){unwatch();stop();held=null;wasHot=false;lastOn=null;trail=[];if(RD&&!MM)MM=RRMatch.create(RD);MM?.reset();gl=null;st.sel=null;st.how="wait";st.note="";st.dir=0;st.km=st.pt=null;dirRoad=0;render();
   if(!NAT&&!navigator.geolocation)return noLoc();let got=false,shown=false;const my=gen;
-  const bail=setTimeout(()=>got||noLoc(),NAT?45000:12000);   // the installed app may still be showing permission dialogs
+  const bail=setTimeout(()=>my===gen&&!got&&noLoc(),NAT?45000:12000);   // the installed app may still be showing permission dialogs; only for the watch still running
   const fail=()=>{if(my!==gen)return;clearTimeout(bail);if(!got)noLoc()};
   /* during the sample drive a fix is counted and kept, not shown; the last one is shown when the sample drive ends */
   const fix=(la,lo,ac,hd,sp,t)=>{if(my!==gen)return;clearTimeout(bail);got=true;noteFix();held=()=>my===gen&&use(la,lo,ac,hd,sp,t);if(!drive)use(la,lo,ac,hd,sp,t)};
   const use=(la,lo,ac,hd,sp,t)=>{const first=!shown;shown=true;const x=px(lo),y=py(la);
     if(la<29.3||la>33.5||lo<34.1||lo>36){unwatch();st.note="המיקום שלכם מחוץ לאזור המפה.";return noLoc()}
+    const mv=ac<=ACC&&moving(x,y,sp,t||Date.now());
     st.acc=ac;
     /* like a navigation app, the map follows the dot (in frame()) unless the driver moved it in the last 15 seconds;
        the first fix flies there */
     const follow=()=>{if(first)flyTo({x:st.me.x,y:st.me.y,k:Math.max(V.k,st.nav?NAVK:fit*4.5,9)})};
     const ha=hd!=null&&isFinite(hd)&&(sp==null||sp>=2.5)?Math.atan2(-Math.cos(hd*Math.PI/180),Math.sin(hd*Math.PI/180)):null;
-    /* off an interurban road: rough (the fix is not accurate enough), ramp (on an interchange, changing roads) or off */
-    const off=(how,near,a)=>{st.how=how;st.sel=null;st.near=near;st.alts=[];st.dir=0;st.km=null;dirRoad=0;glide(x,y,a,sp);lastRoad=lastKm=null;render();follow();
+    /* off an interurban road: rough (the fix is not accurate enough), ramp (on an interchange, changing roads) or off.
+       Off for real, the road the driver came from (lastOn) is forgotten */
+    const off=(how,near,a)=>{if(how==="off")lastOn=null;st.how=how;st.sel=null;st.near=near;st.alts=[];st.dir=0;st.km=null;dirRoad=0;glide(x,y,a,sp);lastRoad=lastKm=null;render();follow();
       noteState(how==="rough"?"מיקום לא מדויק":how==="ramp"?"במחלף":"לא על כביש בין־עירוני");arrive(null)};
     if(ac>ACC)return off("rough",null,ha);
     if(MM){const m=MM.fix({x:x*1000,y:y*1000,acc:ac,heading:hd,speed:sp,t:t||Date.now()});
+      /* on a ramp after an interurban road the card stays on the road the driver came from, until the next road is matched */
+      if(!m.road&&m.ramp&&lastOn&&(t||Date.now())-lastOnT<120000){glide(x,y,m.a,sp);if(st.sel!==lastOn||st.how!=="gps")show(lastOn,"gps",false);follow();noteState(`במחלף, אחרי כביש ${lastOn.road}`);return}
       if(!m.road){const q=MM.nearest(x*1000,y*1000);return off(m.ramp?"ramp":"off",q?[q[0]/1000,segAt(q[1],q[2])]:nearest(x,y)[0],m.a)}
-      const s=segAt(m.road,m.km);trackDir(m.road,m.km,m.dir);st.km=m.km;st.alts=m.alts.map(a=>segAt(a.road,a.km)).filter(Boolean).slice(0,3);
-      glide(m.x/1000,m.y/1000,m.a,sp);show(s,"gps",false);follow();noteState(`כביש ${s.road} ק"מ ${s.km}${lvl(s)===2?", מוקד":""}`);return arrive(s)}
+      const s=segAt(m.road,m.km);lastOn=s;lastOnT=t||Date.now();trackDir(m.road,m.km,m.dir);st.km=m.km;st.alts=m.alts.map(a=>segAt(a.road,a.km)).filter(Boolean).slice(0,3);
+      glide(m.x/1000,m.y/1000,m.a,sp);show(s,"gps",false);follow();noteState(`כביש ${s.road} ק"מ ${s.km}${lvl(s)===2?", מוקד":""}`);return arrive(s,mv)}
     const l=nearest(x,y);if(!l.length)return noLoc();
     const keep=st.sel&&l.find(a=>a[1].road===st.sel.road&&a[0]<=ON),b=keep||l[0];
     if(b[0]>ON)return off("off",b,ha);
     if(lastRoad===b[1].road&&lastKm!=null&&b[1].km!==lastKm)st.dir=Math.sign(b[1].km-lastKm);
     lastRoad=b[1].road;lastKm=b[1].km;st.km=null;st.alts=l.filter(a=>a[1].road!==b[1].road&&a[0]<=ON).slice(0,3).map(a=>a[1]);
-    glide(x,y,ha,sp);show(b[1],"gps",false);follow();noteState(`כביש ${b[1].road} ק"מ ${b[1].km}${lvl(b[1])===2?", מוקד":""}`);arrive(b[1])};
+    glide(x,y,ha,sp);show(b[1],"gps",false);follow();noteState(`כביש ${b[1].road} ק"מ ${b[1].km}${lvl(b[1])===2?", מוקד":""}`);arrive(b[1],mv)};
   /* the installed app keeps getting fixes in the background (Android shows a "using your location" notification) */
   if(NAT){log("התחלת מעקב מיקום");watch={app:NAT.watch(fix,code=>{log("שגיאת מיקום: "+code);if(code==="NOT_AUTHORIZED")st.note="לאפליקציה אין הרשאה למיקום. אפשר לאשר אותה בהגדרות הטלפון.";fail()}).catch(e=>{log("המעקב לא התחיל: "+(e?.message||e));fail();return null})}}
   else watch={web:navigator.geolocation.watchPosition(p=>fix(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.heading,p.coords.speed,p.timestamp),fail,{enableHighAccuracy:true,maximumAge:0,timeout:11000})}}
 function noLoc(){endWatch();st.me=null;if(st.mode!=="user"||st.sel)return;st.nav=st.min=false;st.how="none";render();flyTo(homeV())}
-/* a road on the card. pt: the point chosen on the map ({x, y, km}, on the road), for the sample drive to start from */
-function show(s,how,move=true,pt=null){if(how!=="gps"){st.me=null;st.alts=[];st.dir=0;st.pt=pt;st.km=pt?pt.km:null}st.sel=s;st.how=how;render();if(move){const m=st.me||pt||spot(s);flyTo({x:m.x,y:m.y,k:Math.max(V.k,fit*4.5,9)})}}
+/* a road on the card. pt: the point chosen on the map ({x, y, km}, on the road), for the sample drive to start from;
+   a segment picked from a list is chosen at its middle */
+function show(s,how,move=true,pt=null){if(how==="pick"&&!pt)pt={...spot(s),km:s.km+1};if(how!=="gps"){st.me=null;st.alts=[];st.dir=0;st.pt=pt;st.km=pt?pt.km:null}st.sel=s;st.how=how;render();if(move){const m=st.me||pt||spot(s);flyTo({x:m.x,y:m.y,k:Math.max(V.k,fit*4.5,9)})}}
 /* where on segment s the driver or the chosen point is (km): st.km when it is on s, else the segment's middle */
 const kmOn=s=>st.km!=null&&st.km>=s.km-.01&&st.km<=s.km+2.01?st.km:s.km+1;
 /* The next hotspot on this road from km, in direction d (or the closest one either way when d is 0): [km to its near
@@ -538,31 +557,23 @@ function goDrive(){st.nav=st.min=true;st.time=st.why=false;touchT=-1e9;log("נס
   render();if(st.me)kGoal=Math.max(V.k,NAVK)}
 function endNav(){st.nav=st.min=false;log("נסיעה: הסתיימה");render()}
 let drive=null,simLast=0;
-/* the sample drive starts a few seconds before a hotspot of this hour, on road 4 if it has one, so the alert always shows.
-   lead: how many segments before the hotspot (8 first, about 10 seconds, time enough to leave the app and get the alert in the background).
-   It looks for hotspots of the threshold before 30.12 (DEMO_HOT, 3 times the average), so it starts where it did before HOT went up to 4 */
-const DEMO_HOT=3,hot3=s=>ratio(s)>=DEMO_HOT;
-function demoStart(){needAll();for(const n of[8,5])for(const r of[4,...rank]){const a=roads.get(r);
-    for(let i=0;i+n+15<a.length;i++){let ok=hot3(a[i+n]);for(let k=0;ok&&k<n;k++)ok=!hot3(a[i+k])&&a[i+k+1].km-a[i+k].km===2;if(ok)return[a,i]}}
-  const a=roads.get(4);return[a,Math.max(0,a.findIndex(q=>q.km>=70))]}
 /* "נסיעה לדוגמה": a dot drives along a road at 1.5 km a second, and the alerts work as in a real drive, also with the app in the background.
-   From a point tapped on the map it starts there and drives up to 90 km towards the nearer hotspot ahead, or, with none
-   in reach, the way with more road; the map zooms to NAVK.
-   Without a tapped point it starts as it did before 30.12: from the segment on the card if the way up the km enters a
-   hotspot 6 to 45 segments on, otherwise from demoStart; it drives up the km for 45 segments (90 km), and the map zooms to NAV0.
+   From a chosen point (tapped on the map, or a road picked from the list) it starts there and drives up to 90 km towards
+   the nearer hotspot ahead, or, with none in reach, the way with more road; the map zooms to NAVK.
+   Without a chosen point it always starts at one place, whatever the hour: road 4 at km DEMO_KM, rounding the Carmel in
+   Haifa (team decision 30.12), up the km along the bay for up to 90 km (to the end of road 4, about 47 km), and the map zooms to NAV0.
    The location watcher stays on (in the installed app it keeps the app running in the background); its fixes are held until the end. */
-const SIMV=1.5,NAV0=40;
-function startDrive(){const s=st.sel,tap=!!(s&&st.pt);let road,km,d=1,end=null;
+const SIMV=1.5,NAV0=40,DEMO_ROAD=4,DEMO_KM=203.9;
+function startDrive(){const s=st.sel,tap=!!(s&&st.pt);let road=DEMO_ROAD,km=DEMO_KM,d=1;
   if(tap){road=s.road;km=st.pt.km;const a=roads.get(road),lo=a[0].km,hi=a[a.length-1].km+2,up=hotFrom(s,km,1),dn=hotFrom(s,km,-1),ok=h=>h&&h[0]<=80;
     d=ok(up)&&(!ok(dn)||up[0]<=dn[0])?1:ok(dn)?-1:hi-km>=km-lo?1:-1}
-  else{let a=s&&roads.get(s.road),i=a?a.indexOf(s):-1,k=i+6;
-    if(a)while(k<a.length&&k<=i+45&&!(hot3(a[k])&&!hot3(a[k-1])))k++;
-    if(!a||k>=a.length||k>i+45)[a,i]=demoStart();
-    road=a[i].road;km=a[i].km+1;end=a[Math.min(a.length-1,i+45)].km+1}
   const a=roads.get(road),L=geoLine.get(road);let lo=a[0].km,hi=a[a.length-1].km+2;
   if(L){lo=Math.max(lo,L.p[0][4]);hi=Math.min(hi,L.p[L.p.length-1][4])}   // where the road's line goes
-  km=Math.max(lo,Math.min(hi,km));end=end==null?(d>0?Math.min(hi,km+90):Math.max(lo,km-90)):Math.min(hi,end);if(Math.abs(end-km)<1)return;
+  km=Math.max(lo,Math.min(hi,km));const end=d>0?Math.min(hi,km+90):Math.max(lo,km-90);if(Math.abs(end-km)<1)return;
   if(!watch)locate();
+  /* a new sample drive alerts at every hotspot on its way, also one passed in the drive before it (the 2-minute quiet
+     window is for GPS jitter at a stretch's edge, not for a drive started again) */
+  seen.clear();
   st.me=null;st.pt=null;lastRoad=lastKm=null;wasHot=false;st.dir=d;st.km=km;dirRoad=0;st.time=st.why=false;st.alts=[];st.nav=st.min=true;touchT=-1e9;
   const q0=simAt(road,a,km,d),c=segAt(road,km);
   drive={r:road,segs:a,km,d,end,x:q0[0],y:q0[1],a:q0[2]??0,first:true,hold:true};simLast=performance.now();
@@ -594,17 +605,21 @@ function endSim(){if(!drive)return;stop();log("נסיעה לדוגמה: הסתי
 /* frames stop when the page is hidden or the app is in the background: the sample drive then goes on by the clock,
    in steps of at most half a second so no segment (and no alert) is skipped */
 const bgNow=()=>document.hidden||!!NAT&&!NAT.active;
+/* A catch-up of more than 3 seconds at once (a browser tab hidden for a while: its timers slow down) passes its hotspots
+   quietly, so coming back to the page does not sound a row of alerts (issue #37) */
+let hushed=false;
 setInterval(()=>{if(!drive)return;const now=performance.now();if(!bgNow()&&now-simLast<1500)return;
-  fly=null;let t=Math.min((now-simLast)/1000,600);simLast=now;while(drive&&t>0){const d=Math.min(t,.5);driveStep(d);t-=d}},1000);
+  fly=null;let t=Math.min((now-simLast)/1000,600);simLast=now;hushed=t>3;while(drive&&t>0){const d=Math.min(t,.5);driveStep(d);t-=d}hushed=false},1000);
 
 /* ---------- the alert: banner, sound and vibration when the driver (GPS or the sample drive) enters a hotspot ---------- */
 let wasHot=false,seen=new Map(),alertT=0,snd=null,lock=null;
 /* the driver is now on segment s (null: off the road). Alert on entering a hotspot stretch, also straight from
    another one (an interchange); a stretch the driver was in during the last 2 minutes (GPS jitter at its edge) stays quiet.
-   wasHot is the stretch the driver is in now, or false. */
-function arrive(s){const now=performance.now();if(!s||lvl(s)!==2){wasHot=false;return}
+   wasHot is the stretch the driver is in now, or false. mv false (not moving) or hushed (a catch-up): the stretch is
+   counted as entered, without an alert (issue #37). */
+function arrive(s,mv=true){const now=performance.now();if(!s||lvl(s)!==2){wasHot=false;return}
   const a=roads.get(s.road);let j=a.indexOf(s);while(j>0&&lvl(a[j-1])===2&&a[j].km-a[j-1].km===2)j--;
-  const key=s.road+":"+a[j].km;if(key!==wasHot&&!(now-(seen.get(key)??-1e9)<120000)&&st.alerts)alarm(s);seen.set(key,now);wasHot=key}
+  const key=s.road+":"+a[j].km;if(key!==wasHot&&!(now-(seen.get(key)??-1e9)<120000)&&st.alerts&&mv&&!hushed)alarm(s);seen.set(key,now);wasHot=key}
 function alarm(s){const e=$("alert"),bg=NAT&&(!NAT.active||document.hidden);
   log(`התראה: כביש ${s.road} ק"מ ${s.km}, ${bg?"ברקע, התראת מערכת":"באנר על המסך"}`);
   /* the installed app in the background: a system notification, with vibration, and sound unless it is off */
@@ -712,10 +727,11 @@ function renderOrg(){setWin();const all=S.reduce((t,s)=>t+orgVal(s),0);orgAvg=al
   $("card").style.setProperty("--v","var(--hot)");
   if(st.min){$("body").innerHTML=`<button type="button" class="peek" data-a="open" aria-label="פתיחת הכרטיס"><b class="ps">סטטיסטיקות</b><span class="pn"><span>${wText()}</span><small>${pins.length} מקומות מסומנים במפה</small></span></button>`;return}
   const sum=pins.reduce((t,p)=>t+p.v,0),km=pins.reduce((t,p)=>t+p.to-p.from,0),share=100*sum/all,road=100*km/(2*S.length),M=D.model,Y=N(D.years.join("–"));
-  /* when: accidents a day, by day type and 3-hour block */
-  const hv=[0,1,2].map(d=>[0,1,2,3,4,5,6,7].map(b=>perDay(d,b))),hmax=Math.max(...hv.flat());let pk=[0,0];hv.forEach((r,d)=>r.forEach((v,b)=>{if(v>hv[pk[0]][pk[1]])pk=[d,b]}));
-  const ht=(d,b)=>`${DAY[d]} ${iso(hrs(b))}: ${iso(hv[d][b].toFixed(2))} תאונות קשות ביום, בממוצע`;
-  const heat=[0,1,2].map(d=>hv[d].map((v,b)=>`<button type="button" class="hc" data-cell="${d},${b}" aria-pressed="${st.oday===d&&st.oblk===b}" aria-label="${ht(d,b)}" data-tip="${ht(d,b)}" style="--a:${(.1+.9*v/hmax).toFixed(3)}"></button>`).join("")+`<span class="hl">${DAY[d]}</span>`).join("")+hv[0].map((_,b)=>`<span class="hh">${3*b}–${3*b+3}</span>`).join("")+"<span></span>";
+  /* when: accidents a day, by day type and part of the day (6 hours) */
+  const hv=[0,1,2].map(d=>[0,1,2,3].map(p=>perDay(d,2*p)+perDay(d,2*p+1))),hmax=Math.max(...hv.flat());let pk=[0,0];hv.forEach((r,d)=>r.forEach((v,p)=>{if(v>hv[pk[0]][pk[1]])pk=[d,p]}));
+  const ht=(d,p)=>`${DAY[d]}, ${PART[p]} ${iso(PART_H[p])}: ${iso(hv[d][p].toFixed(2))} תאונות קשות ביום, בממוצע`;
+  /* right to left like the part-of-day buttons: the day type, then night to evening; the hours under each part */
+  const heat=[0,1,2].map(d=>`<span class="hl">${DAY[d]}</span>`+hv[d].map((v,p)=>`<button type="button" class="hc" data-cell="${d},${p}" aria-pressed="${st.oday===d&&st.opart===p}" aria-label="${ht(d,p)}" data-tip="${ht(d,p)}" style="--a:${(.1+.9*v/hmax).toFixed(3)}"></button>`).join("")).join("")+"<span></span>"+PART.map((t,p)=>`<span class="hh">${t}<small dir="ltr">${PART_H[p]}</small></span>`).join("");
   /* the roads of 30 km or more with the most severe accidents expected per 10 km, in the window */
   const rk=[...roads].filter(([,a])=>a.length>=15).map(([r,a])=>[r,a.reduce((t,s)=>t+orgVal(s),0)/a.length/.2,a[0]]).sort((x,y)=>y[1]-x[1]).slice(0,5),rmax=rk[0][1],r2=v=>v>=1?v.toFixed(1):v.toFixed(2);
   /* the years: reported accidents; the first and the last are labelled */
@@ -724,10 +740,10 @@ function renderOrg(){setWin();const all=S.reduce((t,s)=>t+orgVal(s),0);orgAvg=al
   $("body").innerHTML=`<h1 class="head">סטטיסטיקות</h1><p class="mute">תאונות קשות וקטלניות בכבישים הבין־עירוניים: מה היה ב־${Y}, ואיפה המודל צופה הכי הרבה.</p>
   <div class="kpis"><div class="kpi"><b>${N(fmt(TOTAL))}</b><span>תאונות קשות וקטלניות, ${Y}</span></div><div class="kpi"><b>${N(Math.round(100*TOP10)+"%")}</b><span>מהן ב־${N("10%")} מהקטעים</span></div><div class="kpi"><b>${N(Math.round(100*JUNC)+"%")}</b><span>מהן בצומת</span></div></div>
   <h2 class="sec">מתי</h2><p class="sub">תאונות קשות ביום, בממוצע ${Y}. לחצו על משבצת כדי לראות במפה את המקומות של השעות האלה.</p>
-  <div class="viz"><div class="heat" role="group" aria-label="תאונות קשות ביום לפי יום ושעה">${heat}</div>
+  <div class="viz"><div class="heat" role="group" aria-label="תאונות קשות ביום לפי יום וחלק של היום">${heat}</div>
   <div class="scale"><span>פחות</span><i></i><span>יותר</span></div><p class="read" data-def="${ht(...pk)}. זה השיא.">${ht(...pk)}. זה השיא.</p></div>
   <h2 class="sec">איפה</h2><p class="sub">לפי המודל: איפה צפויות הכי הרבה תאונות קשות. אותם המקומות מסומנים במפה.</p>
-  <div class="filt">${seg3("oday",[[-1,"כל הימים"],[0,DAY[0]],[1,DAY[1]],[2,DAY[2]]],st.oday)}<select id="oblk" aria-label="שעות"><option value="-1"${st.oblk<0?" selected":""}>כל השעות</option>${[0,1,2,3,4,5,6,7].map(b=>`<option value="${b}"${st.oblk===b?" selected":""}>${iso(hrs(b))}</option>`).join("")}</select></div>
+  <div class="filt">${seg3("oday",[[-1,"כל הימים"],[0,DAY[0]],[1,DAY[1]],[2,DAY[2]]],st.oday)}${seg3("opart",[[-1,"כל היום"],...PART.map((t,p)=>[p,t])],st.opart)}</div>
   <p class="mute" style="margin-top:12px">${wText()}: ${st.count} המקומות ברשימה הם ${N(road.toFixed(1)+"%")} מהכבישים, ו־${N(share.toFixed(0)+"%")} מהתאונות הקשות הצפויות.</p>
   <ol class="places">${pins.map((p,i)=>`<li><button type="button" data-place="${i}" aria-expanded="${i===st.open}"><span class="num">${i+1}</span>${sh(p.s)}<span class="pm"><span>ק"מ ${N(p.from+"–"+p.to)}</span><i style="--w:${(100*p.v/pmax).toFixed(0)}%"></i></span><b>פי ${N((p.v/p.g.length/orgAvg).toFixed(0))}</b></button>${i===st.open?`<div class="x">${N(p.v.toFixed(1))} תאונות קשות צפויות בשנה, ${wText()}. ב־${Y} היו כאן ${N(p.g.reduce((t,s)=>t+s.past,0))}, בכל השעות.</div>`:""}</li>`).join("")}</ol>
   <p class="small mute" style="margin-top:8px">הפס: כמה תאונות קשות צפויות במקום. "פי": לעומת קטע ממוצע, ${wText()}.</p>
@@ -763,16 +779,35 @@ function go(m){if(m==="user"&&!PHONE)return onPhone(true);onPhone(false);
 function onPhone(on){if(on===!$("onPhone").hidden)return;$("onPhone").hidden=!on;document.querySelector(".doors").hidden=on;(on?$("phoneBack"):$("goUser")).focus()}
 $("goUser").onclick=()=>go("user");$("goOrg").onclick=()=>go("org");$("back").onclick=()=>go("entry");
 $("phoneBack").onclick=()=>onPhone(false);$("phoneOrg").onclick=()=>go("org");
-addEventListener("keydown",e=>{if(e.key!=="Escape")return;const o=["ask","set","lim"].find(i=>!$(i).hidden);if(o)$(o).hidden=true;else if(!$("onPhone").hidden)onPhone(false)});
-/* back (the phone's button, or the browser's): close what is open, or ask before leaving a mode.
+addEventListener("keydown",e=>{if(e.key!=="Escape"||e.repeat)return;if(back())e.preventDefault()});
+/* back (the phone's button, the browser's, or Esc): one step back, see back() below.
    In the browser a history entry is kept while a mode is open, so "back" lands here instead of leaving the page. */
 let popping=false;
 function arm(){if(!NAT&&st.mode!=="entry"&&!history.state?.rr)history.pushState({rr:1},"")}
 function ask(){$("askNote").hidden=st.mode!=="user";$("ask").hidden=false;$("askNo").focus()}
 function closeAsk(){$("ask").hidden=true}
+/* One step back at a time, the same for the phone's button, the browser's and Esc on a computer:
+   an open window (the leaving question, settings, limitations, the log, "open it on your phone") or the alert closes.
+   In "אני בדרך": the hours or the details panel closes; while driving, an open card folds and a folded one ends the drive
+   (the sample drive, or driving mode); otherwise a folded card opens, and a place picked on the map or in the list gives
+   way to the driver's own location; last, it asks before leaving (the location stops).
+   In the statistics: a folded card opens; the trust panel, an open place or a highlighted road closes; then the entry.
+   On the entry it does nothing (false): the browser leaves the page, the installed app goes to the background. */
 function back(){const o=["ask","set","lim"].find(i=>!$(i).hidden);if(o){$(o).hidden=true;return true}if(NAT&&!$("dbg").hidden){$("dbg").hidden=true;return true}
-  if(st.mode!=="entry"&&st.min){st.min=false;render();return true}   // folded: back opens the card first
-  if(st.mode!=="entry"){ask();return true}if(!$("onPhone").hidden){onPhone(false);return true}return false}
+  if(!$("onPhone").hidden){onPhone(false);return true}
+  if(st.mode==="entry")return false;
+  if(!$("alert").hidden){$("alert").hidden=true;return true}
+  if(st.mode==="user"){
+    if(st.time||st.why){st.time=st.why=false;render();return true}
+    if(drive||st.nav){if(!st.min){fold();return true}drive?endSim():endNav();return true}
+    if(st.min){st.min=false;render();return true}
+    if(st.how==="pick"&&st.sel){locate();return true}
+    ask();return true}
+  if(st.min){st.min=false;render();return true}
+  if(st.trust){st.trust=false;render();return true}
+  if(st.open>=0){openPlace(st.open);return true}
+  if(st.oroad){st.oroad=0;render();frameOrg();return true}
+  go("entry");return true}
 $("askYes").onclick=()=>{closeAsk();go("entry")};$("askNo").onclick=closeAsk;
 $("ask").addEventListener("click",e=>{if(e.target.id==="ask")closeAsk()});
 if(NAT)NAT.onBack=()=>{if(!back())NAT.minimize?.()};
@@ -799,13 +834,14 @@ $("body").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)
   else if(d.place)openPlace(+d.place);
   else if(d.day){fade();st.day=+d.day;st.now=false;render()}
   else if(d.block){fade();st.block=+d.block;st.now=false;render()}
-  /* statistics: the day filter, a cell of the grid (again: back to the whole week), a road in the list */
+  /* statistics: the day and part-of-day filters, a cell of the grid (again: back to the whole week), a road in the list */
   else if(d.oday){fade();st.oday=+d.oday;st.open=-1;render();frameOrg()}
-  else if(d.cell){const[a,c]=d.cell.split(",").map(Number);fade();if(st.oday===a&&st.oblk===c)st.oday=st.oblk=-1;else{st.oday=a;st.oblk=c}st.open=-1;st.oroad=0;render();frameOrg()}
+  else if(d.opart){fade();st.opart=+d.opart;st.open=-1;render();frameOrg()}
+  else if(d.cell){const[a,c]=d.cell.split(",").map(Number);fade();if(st.oday===a&&st.opart===c)st.oday=st.opart=-1;else{st.oday=a;st.opart=c}st.open=-1;st.oroad=0;render();frameOrg()}
   else if(d.froad){const r=+d.froad;st.oroad=st.oroad===r?0:r;render();st.oroad?frameRoad(r):frameOrg()}
   else if(d.count){st.count=+d.count;st.open=-1;render();frameOrg()}
   else if(d.a==="locate")locate();else if(d.a==="go")goDrive();else if(d.a==="end")endNav();else if(d.a==="drive")startDrive();else if(d.a==="stop")endSim();
-  else if(d.a==="min"||d.a==="open"){st.min=d.a==="min";render();$("body").querySelector(st.min?".peek":'[data-a="min"]')?.focus({preventScroll:true})}
+  else if(d.a==="min"||d.a==="open"){st.min=d.a==="min";render();(st.min?$("body").querySelector(".peek"):$("grab"))?.focus({preventScroll:true})}
   else if(d.a==="now"){const t=nowT();fade();st.now=true;st.day=t.day;st.block=t.block;render()}
   else if(d.a==="copy"){const t=listText(),ok=()=>{b.lastChild.textContent="הועתק"};navigator.clipboard?.writeText(t).then(ok,()=>{b.lastChild.textContent="ההעתקה נחסמה"})}
   else{st[d.a]=!st[d.a];if(d.a==="time"&&st.time){st.why=false;karB=st.block}if(d.a==="why"&&st.why)st.time=false;render()}});
@@ -813,13 +849,17 @@ $("body").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)
 let swY=null;$("body").addEventListener("pointerdown",e=>{swY=e.target.closest(".peek")?e.clientY:null});
 $("body").addEventListener("pointerup",e=>{if(swY!=null&&swY-e.clientY>24&&st.min){st.min=false;render()}swY=null});
 $("body").addEventListener("input",hits);
-$("body").addEventListener("change",e=>{if(e.target.id!=="oblk")return;fade();st.oblk=+e.target.value;st.open=-1;render();frameOrg()});
 /* a chart's number: the bar or cell under the pointer or in focus says it in the chart's line (.read), as text */
 const tipOn=e=>{const t=e.target.closest?.("[data-tip]"),v=t?.closest(".viz");if(v)v.querySelector(".read").textContent=t.dataset.tip};
 const tipOff=e=>{const v=e.target.closest?.(".viz");if(v){const r=v.querySelector(".read");r.textContent=r.dataset.def}};
 $("body").addEventListener("pointerover",tipOn);$("body").addEventListener("focusin",tipOn);$("body").addEventListener("pointerout",tipOff);$("body").addEventListener("focusout",tipOff);
-/* the bar's "מזעור": the card folds into one line at any time; a tap, an upward swipe or "back" opens it */
-$("minBtn").onclick=()=>{st.min=true;render();$("body").querySelector(".peek")?.focus({preventScroll:true})};
+/* the top of the card folds it into one line at any time: a tap on the handle or on the bar's free part, or a swipe down.
+   A tap on the folded line, a swipe up or "back" opens it */
+const fold=()=>{if(st.min)return;st.min=true;render();$("body").querySelector(".peek")?.focus({preventScroll:true})};
+const BAR=document.querySelector("#card .bar");let fdY=null;
+BAR.addEventListener("click",e=>{if(e.target.closest("#back,#limBtn,img"))return;fold()});
+BAR.addEventListener("pointerdown",e=>{fdY=e.target.closest("#back,#limBtn,img")?null:e.clientY});
+addEventListener("pointerup",e=>{if(fdY!=null&&e.clientY-fdY>24)fold();fdY=null});   // the swipe may end below the bar
 $("body").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="q"){const h=$("hits").querySelector("button");h&&h.click()}});
 setInterval(()=>{if(!st.now||st.mode!=="user"||drive)return;const t=nowT();if(t.day!==st.day||t.block!==st.block)fade();st.day=t.day;st.block=t.block;if(!st.time)render()},30000);
 addEventListener("resize",size);new ResizeObserver(()=>{place()}).observe($("card"));
@@ -840,7 +880,7 @@ if(/Chrome\//.test(navigator.userAgent)&&matchMedia("(hover:hover) and (pointer:
 
 const hot=self.claude?.hot;
 const boot=d=>{size();if(d&&d.mode==="user"&&!PHONE)d=null;if(d&&d.mode&&d.mode!=="entry"){Object.assign(st,d,{sel:null});if(d.mode==="user"){const s=S[d.sel];render();s?show(s,"pick"):noLoc()}else{render();frameOrg()}}else render();requestAnimationFrame(frame)};
-hot?.snapshot?.(()=>({mode:st.mode,day:st.day,block:st.block,now:st.now,oday:st.oday,oblk:st.oblk,count:st.count,sel:st.sel?st.sel.i:-1}));
+hot?.snapshot?.(()=>({mode:st.mode,day:st.day,block:st.block,now:st.now,oday:st.oday,opart:st.opart,count:st.count,sel:st.sel?st.sel.i:-1}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
 setTimeout(prefill,400);
 })();
