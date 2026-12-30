@@ -77,7 +77,8 @@
     /* f: {x, y (metres, the page's projection), acc (m), heading (degrees from north, or null), speed (m/s or null), t (ms)}
        Returns {road (0: not on an interurban road), x, y (on the road when on one), km, dir (+1 km rising,
        -1 falling, 0 unknown), a (direction of travel, radians in the page's x/y, or null), alts (other
-       interurban roads that nearly fit, best first: [{road, km}])}. */
+       interurban roads that nearly fit, best first: [{road, km}]), ramp (not on an interurban road, and the
+       road that fits best is a ramp: the driver is changing roads at an interchange)}. */
     function fix(f) {
       const acc = f.acc > 0 ? f.acc : 30, sig = Math.min(Math.max(acc, 5), 50) * 0.6 + 3, r = Math.min(3 * sig + 20, 120);
       // the direction of travel: the GPS heading when moving, else the step from the last fix
@@ -115,8 +116,8 @@
       for (const [s, sv] of next) next.set(s, sv - wv);
       score = next; win = w; last = { x: f.x, y: f.y, t: f.t };
 
-      const out = { road: w, x: f.x, y: f.y, km: null, dir: 0, a: u ? Math.atan2(u[1], u[0]) : null, alts: [] };
-      if (!w) { lastRoad = 0; lastKm = null; dir = 0; return out; }
+      const out = { road: w, x: f.x, y: f.y, km: null, dir: 0, a: u ? Math.atan2(u[1], u[0]) : null, alts: [], ramp: false };
+      if (!w) { const b0 = best.get(0); out.ramp = !!(b0 && b0.c && R.kind[R.line[b0.c[0]]] === 3); lastRoad = 0; lastKm = null; dir = 0; return out; }
       const [i, , px, py, t] = best.get(w).c, ex = R.X[i + 1] - R.X[i], ey = R.Y[i + 1] - R.Y[i], dk = R.KM[i + 1] - R.KM[i];
       out.x = px; out.y = py; out.km = R.KM[i] + dk * t;
       let d = 0;
