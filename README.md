@@ -21,7 +21,7 @@ The project lives in one self-contained folder, with its own code, tests, data a
 **<https://ariel-vibe-algorithm.github.io/RoadRisk/app/>** runs in the browser, with no server and no sign-in. The entry screen offers two modes:
 
 - **אני בדרך (I'm on the road), on a phone:** from the phone's location and the time, it says whether you are in an accident hotspot right now, and how far the next one is. Entering a hotspot triggers an alert. The location stays on the phone. Without a location you can pick a road on the map, or run a sample drive. On a computer this mode shows a QR code to open the app on a phone.
-- **אני מארגון (I'm from an organisation):** the places with the most expected severe and fatal accidents, so road-safety bodies know where to focus.
+- **סטטיסטיקות (statistics):** where and when severe and fatal accidents happen: an overview with the years 2015–2024, days and hours, the places with the most expected accidents, and every road on its own.
 
 All the numbers come from our saved model of severe and fatal accidents. The data, the model and its evaluation are in [RoadRisk(New)/README.md](RoadRisk(New)/README.md). An installable Android version, with alerts while the app is in the background, is in PR #24 (`RoadRisk(New)/mobile/`).
 
